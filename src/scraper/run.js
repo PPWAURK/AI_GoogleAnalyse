@@ -4,7 +4,7 @@
 //   node src/scraper/run.js scrape     抓取所有 collection_mode=SCRAPER 的门店并写入 Lark
 //   node src/scraper/run.js scrape ZHAO-001   只抓一家
 import { chromium } from "playwright-core";
-import { launchContext } from "./browser.js";
+import { openChromeForLogin, openScraperBrowser } from "./browser.js";
 import { scrapePlace, BlockedError } from "./maps.js";
 import { toRecords, diffScraped } from "./to-records.js";
 import { createLarkClient, cleanFields } from "../nodes/lark-upsert.js";
@@ -21,12 +21,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const STORE_GAP_MS = [20000, 45000];
 
 async function login() {
-  const ctx = await launchContext(chromium);
-  const page = ctx.pages()[0] ?? (await ctx.newPage());
-  await page.goto("https://accounts.google.com/");
-  console.log("请在弹出的 Chrome 窗口里手动登录 Google 账号，完成后关闭窗口。脚本不会读取或保存你的密码。");
-  await new Promise((resolve) => ctx.on("close", resolve));
-  console.log("登录状态已保存到专用目录。");
+  console.log("即将打开一个普通的 Chrome 窗口：请手动登录 Google 账号（建议专用账号），完成后关闭整个 Chrome。");
+  console.log("脚本不会读取或保存你的密码，只是复用 Chrome 自己保存的登录状态。");
+  await openChromeForLogin();
+  console.log("登录状态已保存到专用目录。下一步：npm run scrape -- <store_id>");
 }
 
 async function larkToken(apiBase) {
@@ -63,7 +61,8 @@ async function scrapeAll(onlyStore) {
 
   const nowMs = Date.now();
   const stopBeforeMs = parisMonthRange(previousMonth(parisMonthString(nowMs))).startMs;
-  const ctx = await launchContext(chromium);
+  const session = await openScraperBrowser(chromium);
+  const ctx = session.context;
   const results = [];
   let blocked = null;
   try {
@@ -90,7 +89,7 @@ async function scrapeAll(onlyStore) {
       }
     }
   } finally {
-    await ctx.close();
+    await session.close();
   }
   const summary = summarize(results, parisDateString(nowMs));
   await notify(blocked ? `${summary.text}\n⚠ 被 Google 拦截，已中止本轮抓取。请隔几天再试，并检查频率。` : summary.text);

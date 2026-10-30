@@ -74,12 +74,14 @@ npm run check     # 两者都跑
 - 总评论数（各星级求和）和平均星级未登录也能读到，可靠。
 - **登录后的流程（按最新排序、滚动加载全部）没有实测**，选择器集中在 `src/scraper/selectors.js`，首次登录后请先跑一家店核对。
 
+**登录说明**：Google 会拒绝在自动化控制的浏览器里登录（提示“此浏览器或应用可能不安全”），脚本不会伪装或隐藏自动化标记。所以登录用的是完全普通的 Chrome，抓取时脚本才用同一配置目录启动 Chrome 并通过本机调试端口连接，沿用已保存的登录状态。登录完成后请关闭整个 Chrome，否则抓取时会提示调试端口或配置目录被占用。
+
 **使用**
 
 ```bash
 npm install
 cp .env.example .env     # 填 Lark 相关变量，export 到当前 shell
-npm run scrape:login     # 弹出 Chrome，手动登录 Google（建议专用账号），关窗口即保存
+npm run scrape:login     # 打开普通 Chrome，手动登录 Google（建议专用账号），关闭整个 Chrome 即保存
 npm run scrape           # 抓所有 collection_mode=SCRAPER 的门店；npm run scrape -- ZHAO-001 只抓一家
 ```
 
