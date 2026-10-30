@@ -67,3 +67,13 @@ test("countNewReviewsByStore uses Paris month boundaries", () => {
   assert.equal(counts.get("A"), 1);
   assert.equal(counts.get("B"), 1);
 });
+
+test("SCRAPER stores get by-date counts but are flagged as approximate", () => {
+  const stores = page([{ record_id: "s", fields: { store_id: t("A"), collection_mode: "SCRAPER", is_active: true } }]);
+  const snaps = page([snap("1", "A", "2026-09-30", 100, 4), snap("2", "A", "2026-10-31", 110, 4, "SCRAPER", "NEED_REVIEW")]);
+  const reviews = page(Array.from({ length: 3 }, (_, i) => ({ record_id: `r${i}`, fields: { store_id: t("A"), created_at: Date.parse("2026-10-20T12:00:00Z") + i } })));
+  const row = compute(stores, snaps, reviews, "2026-10", NOW).rows[0];
+  assert.equal(row.new_reviews_by_date, 3);
+  assert.match(row.anomaly_note, /近似值/);
+  assert.match(row.anomaly_note, /待总部核对/);
+});

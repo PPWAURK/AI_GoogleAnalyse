@@ -10,6 +10,6 @@ export function run(results, runDate) {
     `成功 ${ok.length} 店，失败 ${failed.length} 店，跳过 ${skipped.length} 店；新增评论 ${created} 条，更新 ${updated} 条。`,
   ];
   for (const f of failed) lines.push(`✗ ${f.store_id}: ${f.error}`);
-  for (const s of skipped) lines.push(`– ${s.store_id}: ${(s.problems ?? []).join("，") || "MANUAL 模式"}`);
+  for (const s of skipped) lines.push(`– ${s.store_id}: ${(s.problems ?? []).join("，") || "非 API 模式（MANUAL 或 SCRAPER）"}`);
   return { text: lines.join("\n"), ok: ok.length, failed: failed.length, skipped: skipped.length, notify: failed.length > 0 || created > 0 };
 }

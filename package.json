@@ -7,7 +7,14 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build-workflows.mjs",
-    "check": "npm test && npm run build"
+    "check": "npm test && npm run build",
+    "scrape:login": "node src/scraper/run.js login",
+    "scrape": "node src/scraper/run.js scrape"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright-core": "^1.57.0"
+  }
 }

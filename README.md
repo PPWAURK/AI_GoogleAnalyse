@@ -63,6 +63,34 @@ npm run check     # 两者都跑
 
 修改 Code 节点逻辑时只改 `src/`，然后 `npm run build`。`n8n/*.json` 是生成产物。
 
+## 爬虫（SCRAPER 模式，GBP API 未获批时的替代）
+
+> Google Maps 服务条款不允许自动抓取，账号和 IP 有被限制的风险。这是自行承担的选择，脚本按“尽量不惹事”设计：低频、串行、遇到验证码或限流立即中止，不做任何绕过。
+
+**已用真实页面核对的结论（2026-10-30，未登录）**
+
+- 无头浏览器拿到的是精简界面，没有 Reviews 页签，所以必须用**有界面**的 Chrome。
+- 未登录时只能看到 5 条按相关性排序的评论，滚动不加载更多，排序功能需要登录。这和 Places API 给的一样，没有额外价值。
+- 总评论数（各星级求和）和平均星级未登录也能读到，可靠。
+- **登录后的流程（按最新排序、滚动加载全部）没有实测**，选择器集中在 `src/scraper/selectors.js`，首次登录后请先跑一家店核对。
+
+**使用**
+
+```bash
+npm install
+cp .env.example .env     # 填 Lark 相关变量，export 到当前 shell
+npm run scrape:login     # 弹出 Chrome，手动登录 Google（建议专用账号），关窗口即保存
+npm run scrape           # 抓所有 collection_mode=SCRAPER 的门店；npm run scrape -- ZHAO-001 只抓一家
+```
+
+Stores 表需填 `google_maps_url`。门店之间间隔 20 到 45 秒，每天一次即可。可用 macOS launchd 或 cron 定时，运行时需要机器未休眠且有桌面会话。
+
+**数据口径**
+
+- 评论时间只有“3 周前”这类相对时间，`created_at` 为近似值（`created_at_approx=true`）。`first_seen_at` 才是准确的首次发现时间。已存在的评论不会被改写时间。
+- 不采集评论者姓名和头像；评论原文默认不保存。
+- 样本不完整（未登录或排序失败）时，快照标记 `NEED_REVIEW`，月度指标会提示待核对。
+
 ## 计算口径
 
 - 月末累计数：该月在 Paris 时区内最后一个有效快照的 `review_total`；快照日期不在月末最后 3 天内时，`anomaly_note` 标“非严格月末”。

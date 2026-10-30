@@ -2,7 +2,7 @@
   "name": "ZHAO Reviews | A. Daily Google Collector",
   "nodes": [
     {
-      "id": "46b7ec67-6a2d-421c-ae67-cdc7314be8f4",
+      "id": "29048e2b-7090-41d7-8d30-b4d33f6906e0",
       "name": "Daily 03:30 Paris",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "a1a2b079-80e1-4e9e-a3c7-7ffcf6f703b3",
+      "id": "2af7e182-fe1b-4ddf-af9a-aa2677081ce9",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -30,49 +30,49 @@
         "assignments": {
           "assignments": [
             {
-              "id": "88f2fea5-c2ff-4eb9-aa7a-072ee4f158fc",
+              "id": "3d4baf7f-8623-4f65-aefb-46016cf331c8",
               "name": "larkApiBase",
               "value": "https://open.larksuite.com",
               "type": "string"
             },
             {
-              "id": "1a102583-055f-4332-bfbd-a1157c35901c",
+              "id": "3e0bbbc1-38ca-46d5-9f16-e3d8b7e656a8",
               "name": "larkAppToken",
               "value": "REPLACE_WITH_BASE_APP_TOKEN",
               "type": "string"
             },
             {
-              "id": "a3f19191-0dcf-4f8d-b830-38e77f3834a1",
+              "id": "35b995a3-7c8a-4d1e-84a1-933d06a2d0f9",
               "name": "storesTableId",
               "value": "REPLACE_WITH_STORES_TABLE_ID",
               "type": "string"
             },
             {
-              "id": "1e031b1c-8abe-47d4-8d07-11d65db6bab9",
+              "id": "56fa52eb-a808-44d8-ba67-b90def93a7fb",
               "name": "reviewsTableId",
               "value": "REPLACE_WITH_REVIEW_RECORDS_TABLE_ID",
               "type": "string"
             },
             {
-              "id": "18d4da16-55e6-40e7-88ad-212b221cf70f",
+              "id": "51be01d7-9b32-4d54-a617-68f4a064959a",
               "name": "snapshotsTableId",
               "value": "REPLACE_WITH_SNAPSHOTS_TABLE_ID",
               "type": "string"
             },
             {
-              "id": "466213d0-62b6-43a6-afdd-97c8c1e17a14",
+              "id": "02371f21-c30b-491a-8e90-24c047e8dd92",
               "name": "gbpApiBase",
               "value": "https://mybusiness.googleapis.com",
               "type": "string"
             },
             {
-              "id": "8f9e2318-17d0-4ab7-922d-bcfc1e8d57fe",
+              "id": "249dcfe7-3e9d-4a21-a680-86841a593ef0",
               "name": "placesApiBase",
               "value": "https://places.googleapis.com",
               "type": "string"
             },
             {
-              "id": "5b878af1-f208-4ccb-8159-d92fa7d6de1d",
+              "id": "a32f92cc-7541-4861-b559-cb40729fbbd6",
               "name": "keepReviewText",
               "value": false,
               "type": "boolean"
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "id": "6164ff38-418f-4d53-b7cc-d97fa732c841",
+      "id": "301cf958-9d11-4b16-b96e-9581afd93754",
       "name": "Lark Token",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -108,7 +108,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "1c345135-dc02-481b-b6c2-edb6e160af96",
+      "id": "4af1551a-7de6-4ab1-8569-e7cd3f893905",
       "name": "Read Active Stores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -164,13 +164,13 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "658909e2-2fcd-487d-8df9-aef79a69e036",
+      "id": "308f9735-b52b-4b88-aa0c-b2e37a0b985d",
       "name": "Split Stores",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/split-stores.js ----\nconst MODES = new Set([\"GBP_API\", \"PLACES_API\", \"MANUAL\"]);\n\n/** 把 Lark Stores 查询结果拆成每店一条，并做字段校验。校验失败的门店标记 SKIPPED 而不是中断。 */\nfunction run(pages) {\n  const stores = collectLarkRecords(pages);\n  return stores.map((s) => {\n    const problems = [];\n    if (!s.store_id) problems.push(\"store_id 为空\");\n    if (!MODES.has(s.collection_mode)) problems.push(`collection_mode 非法: ${s.collection_mode}`);\n    if (s.collection_mode === \"GBP_API\" && !/^accounts\\/[^/]+\\/locations\\/[^/]+$/.test(s.gbp_location_id ?? \"\")) {\n      problems.push(\"gbp_location_id 必须形如 accounts/{id}/locations/{id}\");\n    }\n    if (s.collection_mode === \"PLACES_API\" && !s.place_id) problems.push(\"place_id 为空\");\n    return {\n      json: {\n        record_id: s.record_id,\n        store_id: s.store_id,\n        store_name: s.store_name ?? \"\",\n        collection_mode: problems.length ? \"SKIPPED\" : s.collection_mode,\n        gbp_location_id: s.gbp_location_id ?? null,\n        place_id: s.place_id ?? null,\n        problems,\n      },\n    };\n  });\n}\n\n// ---- n8n 节点入口 ----\nreturn run($input.all());\n"
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/split-stores.js ----\nconst MODES = new Set([\"GBP_API\", \"PLACES_API\", \"SCRAPER\", \"MANUAL\"]);\n\n/** 把 Lark Stores 查询结果拆成每店一条，并做字段校验。校验失败的门店标记 SKIPPED 而不是中断。 */\nfunction run(pages) {\n  const stores = collectLarkRecords(pages);\n  return stores.map((s) => {\n    const problems = [];\n    if (!s.store_id) problems.push(\"store_id 为空\");\n    if (!MODES.has(s.collection_mode)) problems.push(`collection_mode 非法: ${s.collection_mode}`);\n    if (s.collection_mode === \"GBP_API\" && !/^accounts\\/[^/]+\\/locations\\/[^/]+$/.test(s.gbp_location_id ?? \"\")) {\n      problems.push(\"gbp_location_id 必须形如 accounts/{id}/locations/{id}\");\n    }\n    if (s.collection_mode === \"SCRAPER\" && !s.google_maps_url) problems.push(\"google_maps_url 为空\");\n    if (s.collection_mode === \"PLACES_API\" && !s.place_id) problems.push(\"place_id 为空\");\n    return {\n      json: {\n        record_id: s.record_id,\n        store_id: s.store_id,\n        store_name: s.store_name ?? \"\",\n        collection_mode: problems.length ? \"SKIPPED\" : s.collection_mode,\n        gbp_location_id: s.gbp_location_id ?? null,\n        place_id: s.place_id ?? null,\n        google_maps_url: s.google_maps_url ?? null,\n        problems,\n      },\n    };\n  });\n}\n\n// ---- n8n 节点入口 ----\nreturn run($input.all());\n"
       },
       "position": [
         880,
@@ -178,7 +178,7 @@
       ]
     },
     {
-      "id": "67c08a6a-86f8-4e6b-b764-cff297454866",
+      "id": "6b38cff0-bbb7-4c6b-ad4b-68b2976e46d2",
       "name": "Loop Stores",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -191,7 +191,7 @@
       ]
     },
     {
-      "id": "51fd3587-2c9a-4f5f-8d19-c56a92d1ade2",
+      "id": "8af12e91-1906-45a0-8553-8539f5b09649",
       "name": "Current Store",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -208,7 +208,7 @@
       ]
     },
     {
-      "id": "8cff7edc-6f82-4088-9dcf-cbe5a80d8279",
+      "id": "fbc824e3-9ae8-4063-80b1-6b0799afa5c0",
       "name": "Route By Mode",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -225,7 +225,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "217ccc11-119d-4b4e-86db-48e558432f84",
+                    "id": "c659df51-3911-4a04-b58b-8149307f187c",
                     "leftValue": "={{ $json.collection_mode }}",
                     "rightValue": "GBP_API",
                     "operator": {
@@ -249,7 +249,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "3db37a2f-0429-4652-af7c-2e5ad9b68e6f",
+                    "id": "d5c021e5-6fae-485b-8d37-a4058015c6c1",
                     "leftValue": "={{ $json.collection_mode }}",
                     "rightValue": "PLACES_API",
                     "operator": {
@@ -275,7 +275,7 @@
       ]
     },
     {
-      "id": "9f888e7f-1161-4a29-9e5a-486bcd7304f7",
+      "id": "82f3196e-cb8e-47e9-bd7d-4510e7d81fc7",
       "name": "GBP Reviews (paged)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -327,7 +327,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "bb95f93c-71a7-46d1-9390-bcf16a8c740b",
+      "id": "3d0a1dc2-ac9c-4816-ae24-31bbf4894119",
       "name": "Normalize Reviews",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -341,7 +341,7 @@
       ]
     },
     {
-      "id": "53047d53-db1c-4a51-8303-95c9198d5d15",
+      "id": "00305bd1-8e2c-45ba-8a91-f494c84a5609",
       "name": "Upsert Reviews",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -355,7 +355,7 @@
       ]
     },
     {
-      "id": "84635d96-2f2c-4770-a3dc-599122b5fcb1",
+      "id": "1478762a-a4ce-4d06-a717-a5fda8dec224",
       "name": "Places Details",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -385,7 +385,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "30562a32-93ed-4a24-8fcf-c7dd8b5251b9",
+      "id": "37b56a4d-9b8b-4e19-a566-52c85cffc609",
       "name": "Build Snapshot (Places)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -399,7 +399,7 @@
       ]
     },
     {
-      "id": "e4f8b709-2767-4cbe-b24c-f4016c25de45",
+      "id": "ecee62a0-3a98-4b11-b7d9-c4ae49fbf05e",
       "name": "Mark Skipped",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -413,7 +413,7 @@
       ]
     },
     {
-      "id": "1940279b-c7e2-42f6-a086-46b0b6988749",
+      "id": "125b0591-a394-48ce-842e-3a9821b6f6f3",
       "name": "Upsert Snapshot",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -428,7 +428,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "eb390ce5-cea7-4c53-9475-76763944416f",
+      "id": "b4e4320b-3e07-449c-b5fe-624bb27821f3",
       "name": "Summarize Run",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -442,7 +442,7 @@
       ]
     },
     {
-      "id": "842a3bba-e134-4d8e-99b5-44766721fee9",
+      "id": "063e0946-f566-4811-9b54-2413ef645c5a",
       "name": "Needs Notification?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -456,7 +456,7 @@
           },
           "conditions": [
             {
-              "id": "427f14b0-296f-4cfb-85a2-600ef5a1d80d",
+              "id": "4bcff45a-9145-4f2e-9297-94c9d1f6ee3e",
               "leftValue": "={{ $json.notify }}",
               "rightValue": "",
               "operator": {
@@ -476,7 +476,7 @@
       ]
     },
     {
-      "id": "d0359f1e-d534-4cb4-a6b3-06dbf9d34f52",
+      "id": "af5f0e19-be7c-486b-b818-bd8fdec0eea5",
       "name": "Notify Lark",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

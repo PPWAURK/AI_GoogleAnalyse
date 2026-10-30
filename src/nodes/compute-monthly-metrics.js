@@ -53,6 +53,9 @@ export function computeStoreMetrics(store, snapshots, newReviewsByDate, month, n
   if (net_growth !== null && newReviewsByDate !== null && newReviewsByDate !== net_growth) {
     notes.push(`净增长 ${net_growth} 与按创建日期新增 ${newReviewsByDate} 不一致`);
   }
+  if (store.collection_mode === "SCRAPER" && newReviewsByDate !== null) {
+    notes.push("按创建日期新增由页面相对时间推算，仅为近似值，且样本可能不完整");
+  }
   if (end && end.capture_status === "NEED_REVIEW") notes.push("本月快照待总部核对");
 
   return {
@@ -96,7 +99,8 @@ export function run(storePages, snapshotPages, reviewPages, month, nowMs = Date.
   const counts = countNewReviewsByStore(reviews, month);
 
   const rows = stores.map((store) => {
-    const byDate = store.collection_mode === "GBP_API" ? (counts.get(store.store_id) ?? 0) : null;
+    const hasDetail = store.collection_mode === "GBP_API" || store.collection_mode === "SCRAPER";
+    const byDate = hasDetail ? (counts.get(store.store_id) ?? 0) : null;
     return computeStoreMetrics(store, snapshots, byDate, month, nowMs);
   });
   const covered = rows.filter((r) => r.data_quality !== "MISSING").length;

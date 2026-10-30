@@ -2,7 +2,7 @@
   "name": "ZHAO Reviews | B. Manual Collection Reminder",
   "nodes": [
     {
-      "id": "f872d8e0-c2a9-4db1-8eed-45f724ed95f3",
+      "id": "2b75efff-9156-4526-a0b1-ac705ae4a296",
       "name": "Daily 09:00 Paris",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "7db838f6-c98a-48de-9f04-fb797b12a123",
+      "id": "c8d02253-7528-4228-ab31-434549b2797c",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -30,31 +30,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "8ab8c199-0250-4c25-9397-d87e639c565f",
+              "id": "a573b4d2-f90e-4e33-89f5-3768c6367e25",
               "name": "larkApiBase",
               "value": "https://open.larksuite.com",
               "type": "string"
             },
             {
-              "id": "3685cfe4-03d6-48ef-bfdd-a5924647787f",
+              "id": "9627994d-c594-42cf-90af-593a77b2b1dd",
               "name": "larkAppToken",
               "value": "REPLACE_WITH_BASE_APP_TOKEN",
               "type": "string"
             },
             {
-              "id": "9ea8e4da-6332-4463-a633-ad00d672ce8d",
+              "id": "1be80e51-f759-4f6c-8ea0-2c3f7ba3f368",
               "name": "storesTableId",
               "value": "REPLACE_WITH_STORES_TABLE_ID",
               "type": "string"
             },
             {
-              "id": "281df7c1-a30f-42da-984e-1e34c5657aaa",
+              "id": "bfddedd0-301e-4215-8975-81c0215ba74a",
               "name": "formUrl",
               "value": "REPLACE_WITH_SNAPSHOT_FORM_URL",
               "type": "string"
             },
             {
-              "id": "fa53a543-eac6-4d9e-a7e6-8a1e98e14a73",
+              "id": "1a0c7a52-261e-42f8-be88-d5c9f039e5e6",
               "name": "force",
               "value": false,
               "type": "boolean"
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "id": "758fafb1-b375-4a6a-b755-49e0f9cfc7d2",
+      "id": "4e0c6e3a-bdd7-4924-b54b-19c192ec2631",
       "name": "Reminder Gate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "b9005d92-77a7-4bd6-9fd3-6c08d903bf3a",
+      "id": "38d4533a-fbe3-46b3-9451-92d4bac72907",
       "name": "Lark Token",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -104,7 +104,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "ad132da9-0b2a-493b-ad98-091c835763c2",
+      "id": "9c719fd8-6fdb-470c-a1d4-7eb4565f7775",
       "name": "Read Manual Stores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -160,7 +160,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "22a75de0-bbc5-4dd1-8027-d9d07c0d2ab5",
+      "id": "b225a2e6-3b4d-4dca-b5ed-f961eb87a7af",
       "name": "Build Reminder Message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -174,7 +174,7 @@
       ]
     },
     {
-      "id": "6d147a52-387a-4e83-a1a3-dca4e8a1526f",
+      "id": "5d7d2a4e-5969-4eb5-aba5-571e0758db82",
       "name": "Send Reminder",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
