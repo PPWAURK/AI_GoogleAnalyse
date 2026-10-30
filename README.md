@@ -85,6 +85,22 @@ npm run scrape           # 抓所有 collection_mode=SCRAPER 的门店；npm run
 
 Stores 表需填 `google_maps_url`。门店之间间隔 20 到 45 秒，每天一次即可。可用 macOS launchd 或 cron 定时，运行时需要机器未休眠且有桌面会话。
 
+**定时运行（macOS launchd）**
+
+```bash
+npm run scrape:login                    # 1. 手动登录一次
+cp .env.example .env && open -e .env    # 2. 填 Lark 变量
+npm run scrape -- ZHAO-001              # 3. 手动抓一家，确认写入正常
+scripts/launchd/install.sh 09:30        # 4. 安装每天 09:30 的定时任务
+launchctl kickstart -k gui/$(id -u)/com.zhao.reviews-scraper   # 立即试跑
+tail -f ~/Library/Logs/zhao-reviews-scraper.log                # 看日志
+scripts/launchd/uninstall.sh            # 卸载
+```
+
+- 只在你登录桌面时运行；Mac 休眠错过的时间点，唤醒后会补跑一次。
+- 项目在 `~/Documents` 下，macOS 首次可能弹出“允许访问文档文件夹”的授权，需要点允许；也可以把项目移到 `~/Projects` 避免。
+- `.env` 含 Lark 密钥，安装脚本会把权限设为仅本人可读，该文件已在 `.gitignore` 中。
+
 **数据口径**
 
 - 评论时间只有“3 周前”这类相对时间，`created_at` 为近似值（`created_at_approx=true`）。`first_seen_at` 才是准确的首次发现时间。已存在的评论不会被改写时间。
