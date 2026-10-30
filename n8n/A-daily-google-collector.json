@@ -1,0 +1,716 @@
+{
+  "name": "ZHAO Reviews | A. Daily Google Collector",
+  "nodes": [
+    {
+      "id": "46b7ec67-6a2d-421c-ae67-cdc7314be8f4",
+      "name": "Daily 03:30 Paris",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 3 * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "a1a2b079-80e1-4e9e-a3c7-7ffcf6f703b3",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "88f2fea5-c2ff-4eb9-aa7a-072ee4f158fc",
+              "name": "larkApiBase",
+              "value": "https://open.larksuite.com",
+              "type": "string"
+            },
+            {
+              "id": "1a102583-055f-4332-bfbd-a1157c35901c",
+              "name": "larkAppToken",
+              "value": "REPLACE_WITH_BASE_APP_TOKEN",
+              "type": "string"
+            },
+            {
+              "id": "a3f19191-0dcf-4f8d-b830-38e77f3834a1",
+              "name": "storesTableId",
+              "value": "REPLACE_WITH_STORES_TABLE_ID",
+              "type": "string"
+            },
+            {
+              "id": "1e031b1c-8abe-47d4-8d07-11d65db6bab9",
+              "name": "reviewsTableId",
+              "value": "REPLACE_WITH_REVIEW_RECORDS_TABLE_ID",
+              "type": "string"
+            },
+            {
+              "id": "18d4da16-55e6-40e7-88ad-212b221cf70f",
+              "name": "snapshotsTableId",
+              "value": "REPLACE_WITH_SNAPSHOTS_TABLE_ID",
+              "type": "string"
+            },
+            {
+              "id": "466213d0-62b6-43a6-afdd-97c8c1e17a14",
+              "name": "gbpApiBase",
+              "value": "https://mybusiness.googleapis.com",
+              "type": "string"
+            },
+            {
+              "id": "8f9e2318-17d0-4ab7-922d-bcfc1e8d57fe",
+              "name": "placesApiBase",
+              "value": "https://places.googleapis.com",
+              "type": "string"
+            },
+            {
+              "id": "5b878af1-f208-4ccb-8159-d92fa7d6de1d",
+              "name": "keepReviewText",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "id": "6164ff38-418f-4d53-b7cc-d97fa732c841",
+      "name": "Lark Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.larkApiBase }}/open-apis/auth/v3/tenant_access_token/internal",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ app_id: $env.LARK_APP_ID, app_secret: $env.LARK_APP_SECRET }) }}"
+      },
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "1c345135-dc02-481b-b6c2-edb6e160af96",
+      "name": "Read Active Stores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.larkApiBase }}/open-apis/bitable/v1/apps/{{ $('Config').first().json.larkAppToken }}/tables/{{ $('Config').first().json.storesTableId }}/records/search",
+        "options": {
+          "pagination": {
+            "paginationMode": "updateAParameterInEachRequest",
+            "parameters": {
+              "parameters": [
+                {
+                  "type": "qs",
+                  "name": "page_token",
+                  "value": "={{ $response.body.data.page_token }}"
+                }
+              ]
+            },
+            "paginationCompleteWhen": "other",
+            "completeExpression": "={{ !$response.body.data.has_more }}",
+            "limitPagesFetched": true,
+            "maxRequests": 50
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Lark Token').first().json.tenant_access_token }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page_size",
+              "value": "500"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"is_active\",\"operator\":\"is\",\"value\":[\"true\"]}]}}) }}"
+      },
+      "position": [
+        660,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "658909e2-2fcd-487d-8df9-aef79a69e036",
+      "name": "Split Stores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/split-stores.js ----\nconst MODES = new Set([\"GBP_API\", \"PLACES_API\", \"MANUAL\"]);\n\n/** 把 Lark Stores 查询结果拆成每店一条，并做字段校验。校验失败的门店标记 SKIPPED 而不是中断。 */\nfunction run(pages) {\n  const stores = collectLarkRecords(pages);\n  return stores.map((s) => {\n    const problems = [];\n    if (!s.store_id) problems.push(\"store_id 为空\");\n    if (!MODES.has(s.collection_mode)) problems.push(`collection_mode 非法: ${s.collection_mode}`);\n    if (s.collection_mode === \"GBP_API\" && !/^accounts\\/[^/]+\\/locations\\/[^/]+$/.test(s.gbp_location_id ?? \"\")) {\n      problems.push(\"gbp_location_id 必须形如 accounts/{id}/locations/{id}\");\n    }\n    if (s.collection_mode === \"PLACES_API\" && !s.place_id) problems.push(\"place_id 为空\");\n    return {\n      json: {\n        record_id: s.record_id,\n        store_id: s.store_id,\n        store_name: s.store_name ?? \"\",\n        collection_mode: problems.length ? \"SKIPPED\" : s.collection_mode,\n        gbp_location_id: s.gbp_location_id ?? null,\n        place_id: s.place_id ?? null,\n        problems,\n      },\n    };\n  });\n}\n\n// ---- n8n 节点入口 ----\nreturn run($input.all());\n"
+      },
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "id": "67c08a6a-86f8-4e6b-b764-cff297454866",
+      "name": "Loop Stores",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "parameters": {
+        "options": {}
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "id": "51fd3587-2c9a-4f5f-8d19-c56a92d1ade2",
+      "name": "Current Store",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "id": "8cff7edc-6f82-4088-9dcf-cbe5a80d8279",
+      "name": "Route By Mode",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "217ccc11-119d-4b4e-86db-48e558432f84",
+                    "leftValue": "={{ $json.collection_mode }}",
+                    "rightValue": "GBP_API",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "GBP_API"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3db37a2f-0429-4652-af7c-2e5ad9b68e6f",
+                    "leftValue": "={{ $json.collection_mode }}",
+                    "rightValue": "PLACES_API",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PLACES_API"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "position": [
+        1540,
+        400
+      ]
+    },
+    {
+      "id": "9f888e7f-1161-4a29-9e5a-486bcd7304f7",
+      "name": "GBP Reviews (paged)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.gbpApiBase }}/v4/{{ $json.gbp_location_id }}/reviews",
+        "options": {
+          "pagination": {
+            "paginationMode": "updateAParameterInEachRequest",
+            "parameters": {
+              "parameters": [
+                {
+                  "type": "qs",
+                  "name": "pageToken",
+                  "value": "={{ $response.body.nextPageToken }}"
+                }
+              ]
+            },
+            "paginationCompleteWhen": "other",
+            "completeExpression": "={{ !$response.body.nextPageToken }}",
+            "limitPagesFetched": true,
+            "maxRequests": 200,
+            "requestInterval": 250
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "pageSize",
+              "value": "50"
+            },
+            {
+              "name": "orderBy",
+              "value": "updateTime desc"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api"
+      },
+      "position": [
+        1800,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "bb95f93c-71a7-46d1-9390-bcf16a8c740b",
+      "name": "Normalize Reviews",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- src/nodes/normalize-reviews.js ----\nconst STAR_MAP = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };\n\nfunction starToNumber(star) {\n  if (typeof star === \"number\") return star >= 1 && star <= 5 ? star : null;\n  return STAR_MAP[star] ?? null;\n}\n\nfunction toMs(iso) {\n  const ms = Date.parse(iso);\n  return Number.isFinite(ms) ? ms : null;\n}\n\n/**\n * 输入：GBP reviews.list 的所有分页响应（n8n HTTP 分页输出）与当前门店。\n * 输出：{ store_id, status, reviews[], snapshot, pages }。HTTP 节点失败时输出 FAILED。\n */\nfunction run(pages, store, nowMs = Date.now(), keepText = false) {\n  const failed = pages.find((p) => (p.json ?? p).error);\n  if (failed) {\n    const err = (failed.json ?? failed).error;\n    return {\n      store_id: store.store_id, status: \"FAILED\",\n      error: typeof err === \"string\" ? err : err.message ?? JSON.stringify(err),\n    };\n  }\n  const seen = new Map();\n  let total = null;\n  let avg = null;\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (total === null && body.totalReviewCount !== undefined) total = Number(body.totalReviewCount);\n    if (avg === null && body.averageRating !== undefined) avg = Number(body.averageRating);\n    for (const r of body.reviews ?? []) {\n      if (!r.reviewId) continue;\n      const rating = starToNumber(r.starRating);\n      const created = toMs(r.createTime);\n      if (rating === null || created === null) continue;\n      const key = `${store.store_id}:${r.reviewId}`;\n      seen.set(key, {\n        review_key: key,\n        store_id: store.store_id,\n        google_review_id: r.reviewId,\n        rating,\n        created_at: created,\n        updated_at: toMs(r.updateTime) ?? created,\n        review_text: keepText ? (r.comment ?? \"\") : \"\",\n        has_reply: Boolean(r.reviewReply),\n        source: \"GOOGLE_API\",\n        last_seen_at: nowMs,\n      });\n    }\n  }\n  const reviews = [...seen.values()];\n  if (total === null) total = reviews.length;\n  return {\n    store_id: store.store_id,\n    status: \"OK\",\n    pages: pages.length,\n    reviews,\n    snapshot: {\n      snapshot_key: `${store.store_id}:${parisDateString(nowMs)}`,\n      store_id: store.store_id,\n      observed_date: nowMs,\n      review_total: total,\n      average_rating: avg,\n      source: \"GOOGLE_API\",\n      captured_by: \"n8n\",\n      capture_status: \"OK\",\n    },\n  };\n}\n\n// ---- n8n 节点入口 ----\nconst store = $('Current Store').first().json;\nconst cfg = $('Config').first().json;\nreturn [{ json: run($input.all(), store, Date.now(), cfg.keepReviewText === true) }];\n"
+      },
+      "position": [
+        2020,
+        200
+      ]
+    },
+    {
+      "id": "53047d53-db1c-4a51-8303-95c9198d5d15",
+      "name": "Upsert Reviews",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  const base = `${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`;\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = { filter: { conjunction: \"and\", conditions } };\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    async upsertByKey(tableId, keyField, fields) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- src/nodes/diff-reviews.js ----\n/**\n * 比较标准化评论与 Lark 中已有记录，产出 batch_create / batch_update 的请求体。\n * existing: [{ record_id, review_key, rating, updated_at, has_reply }]\n */\nfunction run(reviews, existing) {\n  const byKey = new Map(existing.map((e) => [e.review_key, e]));\n  const toCreate = [];\n  const toUpdate = [];\n  for (const r of reviews) {\n    const prev = byKey.get(r.review_key);\n    if (!prev) {\n      toCreate.push({ fields: r });\n      continue;\n    }\n    const changed =\n      Number(prev.rating) !== r.rating ||\n      Number(prev.updated_at) !== r.updated_at ||\n      Boolean(prev.has_reply) !== r.has_reply;\n    // 不变的记录只刷新 last_seen_at，减少写入体积\n    const fields = changed ? r : { last_seen_at: r.last_seen_at };\n    toUpdate.push({ record_id: prev.record_id, fields });\n  }\n  return { toCreate, toUpdate, unchanged: toUpdate.filter((u) => Object.keys(u.fields).length === 1).length };\n}\n\n// ---- n8n 节点入口 ----\nconst input = $input.first().json;\nif (input.status !== 'OK') return [{ json: input }];\n\nconst cfg = $('Config').first().json;\nconst token = $('Lark Token').first().json.tenant_access_token;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createLarkClient({ apiBase: cfg.larkApiBase, appToken: cfg.larkAppToken, token, http });\n\nconst existing = await client.search(cfg.reviewsTableId,\n  [larkTextFilter('store_id', input.store_id)],\n  ['review_key', 'rating', 'updated_at', 'has_reply']);\nconst { toCreate, toUpdate, unchanged } = run(input.reviews, existing);\nconst created = toCreate.length\n  ? await client.batchCreate(cfg.reviewsTableId, toCreate.map((r) => ({ fields: cleanFields(r.fields) })))\n  : 0;\nconst updated = toUpdate.length\n  ? await client.batchUpdate(cfg.reviewsTableId, toUpdate.map((r) => ({ record_id: r.record_id, fields: cleanFields(r.fields) })))\n  : 0;\nconst { reviews, ...rest } = input;\nreturn [{ json: { ...rest, fetched: reviews.length, existing: existing.length, created, updated, unchanged } }];\n"
+      },
+      "position": [
+        2240,
+        200
+      ]
+    },
+    {
+      "id": "84635d96-2f2c-4770-a3dc-599122b5fcb1",
+      "name": "Places Details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.placesApiBase }}/v1/places/{{ $json.place_id }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "rating,userRatingCount"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "position": [
+        1800,
+        420
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "30562a32-93ed-4a24-8fcf-c7dd8b5251b9",
+      "name": "Build Snapshot (Places)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- src/nodes/build-places-snapshot.js ----\n/** Places API (New) Place Details 响应 → Snapshot 载荷。 */\nfunction run(response, store, nowMs = Date.now()) {\n  const body = response.json ?? response;\n  if (body.error) {\n    const err = body.error;\n    return { store_id: store.store_id, status: \"FAILED\", error: err.message ?? JSON.stringify(err) };\n  }\n  if (typeof body.userRatingCount !== \"number\") {\n    return { store_id: store.store_id, status: \"FAILED\", error: \"Places 响应缺少 userRatingCount，检查 FieldMask\" };\n  }\n  return {\n    store_id: store.store_id,\n    status: \"OK\",\n    snapshot: {\n      snapshot_key: `${store.store_id}:${parisDateString(nowMs)}`,\n      store_id: store.store_id,\n      observed_date: nowMs,\n      review_total: body.userRatingCount,\n      average_rating: typeof body.rating === \"number\" ? body.rating : null,\n      source: \"PLACES_API\",\n      captured_by: \"n8n\",\n      capture_status: \"OK\",\n    },\n  };\n}\n\n// ---- n8n 节点入口 ----\nreturn [{ json: run($input.first(), $('Current Store').first().json, Date.now()) }];\n"
+      },
+      "position": [
+        2020,
+        420
+      ]
+    },
+    {
+      "id": "e4f8b709-2767-4cbe-b24c-f4016c25de45",
+      "name": "Mark Skipped",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst s = $input.first().json;\nreturn [{ json: { store_id: s.store_id, status: 'SKIPPED', problems: s.problems ?? [] } }];"
+      },
+      "position": [
+        1800,
+        640
+      ]
+    },
+    {
+      "id": "1940279b-c7e2-42f6-a086-46b0b6988749",
+      "name": "Upsert Snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  const base = `${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`;\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = { filter: { conjunction: \"and\", conditions } };\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    async upsertByKey(tableId, keyField, fields) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- n8n 节点入口 ----\nconst input = $input.first().json;\nconst store = $('Current Store').first().json;\n\nconst cfg = $('Config').first().json;\nconst token = $('Lark Token').first().json.tenant_access_token;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createLarkClient({ apiBase: cfg.larkApiBase, appToken: cfg.larkAppToken, token, http });\n\nlet snapshot_result = null;\nif (input.status === 'OK' && input.snapshot) {\n  snapshot_result = await client.upsertByKey(cfg.snapshotsTableId, 'snapshot_key', cleanFields(input.snapshot));\n}\nif (store.record_id) {\n  await client.batchUpdate(cfg.storesTableId, [{ record_id: store.record_id, fields: { last_sync_at: Date.now(), last_sync_status: input.status } }]);\n}\nreturn [{ json: { ...input, snapshot_result } }];\n"
+      },
+      "position": [
+        2480,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "eb390ce5-cea7-4c53-9475-76763944416f",
+      "name": "Summarize Run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/nodes/summarize-run.js ----\n/** 汇总 Workflow A 每店结果，生成 Lark 通知文本。 */\nfunction run(results, runDate) {\n  const ok = results.filter((r) => r.status === \"OK\");\n  const failed = results.filter((r) => r.status === \"FAILED\");\n  const skipped = results.filter((r) => r.status === \"SKIPPED\");\n  const created = ok.reduce((a, r) => a + (r.created ?? 0), 0);\n  const updated = ok.reduce((a, r) => a + (r.updated ?? 0), 0);\n  const lines = [\n    `【Google 评论每日采集】${runDate}`,\n    `成功 ${ok.length} 店，失败 ${failed.length} 店，跳过 ${skipped.length} 店；新增评论 ${created} 条，更新 ${updated} 条。`,\n  ];\n  for (const f of failed) lines.push(`✗ ${f.store_id}: ${f.error}`);\n  for (const s of skipped) lines.push(`– ${s.store_id}: ${(s.problems ?? []).join(\"，\") || \"MANUAL 模式\"}`);\n  return { text: lines.join(\"\\n\"), ok: ok.length, failed: failed.length, skipped: skipped.length, notify: failed.length > 0 || created > 0 };\n}\n\n// ---- n8n 节点入口 ----\nconst today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });\nreturn [{ json: run($input.all().map((i) => i.json), today) }];\n"
+      },
+      "position": [
+        1320,
+        120
+      ]
+    },
+    {
+      "id": "842a3bba-e134-4d8e-99b5-44766721fee9",
+      "name": "Needs Notification?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "427f14b0-296f-4cfb-85a2-600ef5a1d80d",
+              "leftValue": "={{ $json.notify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1540,
+        120
+      ]
+    },
+    {
+      "id": "d0359f1e-d534-4cb4-a6b3-06dbf9d34f52",
+      "name": "Notify Lark",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LARK_WEBHOOK_URL }}",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ msg_type: \"text\", content: { text: $json.text } }) }}"
+      },
+      "position": [
+        1760,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 03:30 Paris": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Lark Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lark Token": {
+      "main": [
+        [
+          {
+            "node": "Read Active Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Active Stores": {
+      "main": [
+        [
+          {
+            "node": "Split Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Stores": {
+      "main": [
+        [
+          {
+            "node": "Loop Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Stores": {
+      "main": [
+        [
+          {
+            "node": "Summarize Run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Current Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Current Store": {
+      "main": [
+        [
+          {
+            "node": "Route By Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route By Mode": {
+      "main": [
+        [
+          {
+            "node": "GBP Reviews (paged)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Places Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GBP Reviews (paged)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Reviews": {
+      "main": [
+        [
+          {
+            "node": "Upsert Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Reviews": {
+      "main": [
+        [
+          {
+            "node": "Upsert Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Places Details": {
+      "main": [
+        [
+          {
+            "node": "Build Snapshot (Places)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Snapshot (Places)": {
+      "main": [
+        [
+          {
+            "node": "Upsert Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Skipped": {
+      "main": [
+        [
+          {
+            "node": "Upsert Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Loop Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Run": {
+      "main": [
+        [
+          {
+            "node": "Needs Notification?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Notification?": {
+      "main": [
+        [
+          {
+            "node": "Notify Lark",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "saveExecutionProgress": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

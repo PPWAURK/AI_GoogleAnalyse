@@ -1,0 +1,105 @@
+{
+  "base_name": "ZHAO | Google Reviews Intelligence",
+  "timezone": "Europe/Paris",
+  "tables": {
+    "Stores": {
+      "key": "store_id",
+      "fields": [
+        { "name": "store_id", "type": "text", "note": "唯一业务键，如 ZHAO-001" },
+        { "name": "store_name", "type": "text" },
+        { "name": "region", "type": "single_select" },
+        { "name": "google_maps_url", "type": "url" },
+        { "name": "gbp_location_id", "type": "text", "note": "完整资源名 accounts/{accountId}/locations/{locationId}，GBP_API 模式必填" },
+        { "name": "place_id", "type": "text", "note": "Places API 的 Place ID，PLACES_API 模式必填" },
+        { "name": "collection_mode", "type": "single_select", "options": ["GBP_API", "PLACES_API", "MANUAL"] },
+        { "name": "is_active", "type": "checkbox" },
+        { "name": "manager", "type": "person" },
+        { "name": "reviewer", "type": "person" },
+        { "name": "last_sync_at", "type": "datetime", "note": "由 Workflow A 回写" },
+        { "name": "last_sync_status", "type": "single_select", "options": ["OK", "FAILED", "SKIPPED"] }
+      ]
+    },
+    "Review_Records": {
+      "key": "review_key",
+      "fields": [
+        { "name": "review_key", "type": "text", "note": "${store_id}:${google_review_id}" },
+        { "name": "store_id", "type": "text" },
+        { "name": "google_review_id", "type": "text" },
+        { "name": "rating", "type": "number" },
+        { "name": "created_at", "type": "datetime" },
+        { "name": "updated_at", "type": "datetime" },
+        { "name": "review_text", "type": "text", "note": "仅在政策允许且需要 AI 分析时保存；可留空" },
+        { "name": "has_reply", "type": "checkbox" },
+        { "name": "source", "type": "single_select", "options": ["GOOGLE_API"] },
+        { "name": "last_seen_at", "type": "datetime" },
+        { "name": "classification", "type": "multi_select" }
+      ]
+    },
+    "Snapshots": {
+      "key": "snapshot_key",
+      "fields": [
+        { "name": "snapshot_key", "type": "text", "note": "${store_id}:${YYYY-MM-DD}（Paris 日期）" },
+        { "name": "store_id", "type": "text" },
+        { "name": "observed_date", "type": "date" },
+        { "name": "review_total", "type": "number" },
+        { "name": "average_rating", "type": "number" },
+        { "name": "source", "type": "single_select", "options": ["GOOGLE_API", "PLACES_API", "MANUAL"] },
+        { "name": "captured_by", "type": "text" },
+        { "name": "evidence_url", "type": "url" },
+        { "name": "capture_status", "type": "single_select", "options": ["OK", "MISSING", "NEED_REVIEW"] }
+      ]
+    },
+    "Monthly_Metrics": {
+      "key": "month_key",
+      "fields": [
+        { "name": "month_key", "type": "text", "note": "${store_id}:${YYYY-MM}" },
+        { "name": "store_id", "type": "text" },
+        { "name": "month", "type": "text" },
+        { "name": "start_total", "type": "number" },
+        { "name": "end_total", "type": "number" },
+        { "name": "net_growth", "type": "number" },
+        { "name": "new_reviews_by_date", "type": "number" },
+        { "name": "growth_rate", "type": "number", "note": "小数，0.07 = 7%" },
+        { "name": "avg_rating_end", "type": "number" },
+        { "name": "rating_delta", "type": "number" },
+        { "name": "review_per_1000_orders", "type": "number" },
+        { "name": "data_quality", "type": "single_select", "options": ["COMPLETE", "PARTIAL", "MANUAL", "MISSING"] },
+        { "name": "anomaly_note", "type": "text" },
+        { "name": "start_snapshot_date", "type": "date" },
+        { "name": "end_snapshot_date", "type": "date" },
+        { "name": "computed_at", "type": "datetime" }
+      ]
+    },
+    "AI_Reports": {
+      "key": "report_key",
+      "fields": [
+        { "name": "report_key", "type": "text" },
+        { "name": "store_id", "type": "text" },
+        { "name": "month", "type": "text" },
+        { "name": "summary", "type": "text" },
+        { "name": "positive_topics", "type": "text" },
+        { "name": "negative_topics", "type": "text" },
+        { "name": "verified_facts", "type": "text" },
+        { "name": "hypotheses", "type": "text" },
+        { "name": "evidence_refs", "type": "text" },
+        { "name": "recommendations", "type": "text" },
+        { "name": "confidence", "type": "single_select", "options": ["LOW", "MEDIUM", "HIGH"] },
+        { "name": "status", "type": "single_select", "options": ["DRAFT", "REVIEW", "APPROVED", "REJECTED"] },
+        { "name": "reviewed_by", "type": "person" },
+        { "name": "reviewed_at", "type": "date" }
+      ]
+    },
+    "Store_Events": {
+      "key": "event_id",
+      "fields": [
+        { "name": "event_id", "type": "text" },
+        { "name": "store_id", "type": "text" },
+        { "name": "event_date", "type": "date" },
+        { "name": "event_type", "type": "single_select", "options": ["培训", "推广", "营销", "人员调整", "装修", "其他"] },
+        { "name": "description", "type": "text" },
+        { "name": "evidence", "type": "url" },
+        { "name": "submitted_by", "type": "person" }
+      ]
+    }
+  }
+}

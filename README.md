@@ -1,0 +1,77 @@
+# ZHAO Google Reviews Intelligence
+
+按 [PROJECT.md](docs/PROJECT.md) 落地的 Phase 0/1/2 骨架：Lark Base 表结构、三个可直接导入的 n8n 工作流，以及工作流里 Code 节点的源码与单元测试。业务数据全部在 Lark Base，n8n 只做编排。
+
+```
+lark/        Base 表结构（base-schema.json 为准）与建表说明
+n8n/         生成的 n8n 工作流 JSON（直接导入，勿手改）
+src/lib      Lark 返回值拍平、Europe/Paris 时区工具
+src/nodes    每个 Code 节点的逻辑，一个文件一个节点
+scripts/     把 src/ 内联进 Code 节点并生成 n8n/*.json
+tests/       node:test 单元测试（含对生成工作流的结构校验）
+```
+
+## 工作流一览
+
+| 文件 | 触发 | 作用 |
+|---|---|---|
+| `A-daily-google-collector.json` | 每日 03:30 Paris | 读 Stores，按 `collection_mode` 分流：GBP_API 拉全部评论并 Upsert 到 Review_Records、写当日 Snapshot；PLACES_API 只拉总数与星级写 Snapshot；MANUAL 跳过。回写 `last_sync_at/last_sync_status`，失败或有新评论时推送 Lark 群 |
+| `B-manual-collection-reminder.json` | 每日 09:00 Paris，仅在当月最后一个工作日和每月 1 日放行 | 列出 MANUAL 门店，推送录入提醒和表单链接 |
+| `C-monthly-kpi-aggregator.json` | 每月 1 日 06:00 Paris | 读上月与前月快照、上月评论明细，计算净增长、增长率、按创建日期新增、星级变化、数据质量与异常说明，Upsert 到 Monthly_Metrics，推送 Top 5 与缺失门店 |
+
+工作流 A 单店失败不影响其他门店：HTTP 节点设为 `continueRegularOutput`，错误被标准化节点识别为 `FAILED` 并进入汇总通知。所有写入都按业务键（`review_key` / `snapshot_key` / `month_key`）先查后写，可以安全重跑。
+
+## 部署步骤
+
+### 1. Google 侧
+
+1. 用门店 Business Profile 的 owner/manager 邮箱，在 Google Cloud 建项目，记下 Project Number。
+2. 提交 GBP API 申请表（Application for Basic API Access）。配额从 0 QPM 变为 300 QPM 即表示通过。
+3. 启用 `My Business Account Management API`、`My Business Business Information API`、`Google My Business API`（v4，评论接口仍在这里）。
+4. 创建 OAuth 2.0 客户端（Web application），重定向 URI 填 n8n 的 Google OAuth 回调地址（n8n 凭据页面会显示）。
+5. 在 n8n 新建凭据 **Google OAuth2 API**（通用型），Scope 填 `https://www.googleapis.com/auth/business.manage`，用管理员账号完成授权。
+6. 查门店资源名，填入 Stores 表 `gbp_location_id`（形如 `accounts/1234/locations/5678`）：
+
+```bash
+# 需要先拿到 access token，例如从 n8n 凭据或 gcloud auth print-access-token
+curl -H "Authorization: Bearer $TOKEN" https://mybusinessaccountmanagement.googleapis.com/v1/accounts
+curl -H "Authorization: Bearer $TOKEN" "https://mybusinessbusinessinformation.googleapis.com/v1/accounts/ACCOUNT_ID/locations?readMask=name,title,storefrontAddress"
+```
+
+7. 无管理权限的门店：在 Cloud 项目启用 **Places API (New)**，创建 API Key 并限制到该 API；在 n8n 新建凭据 **Header Auth**，Name 填 `X-Goog-Api-Key`，Value 填 Key。Place ID 可用 Places Text Search 查出，填入 Stores 表 `place_id`。
+
+### 2. Lark 侧
+
+按 [lark/README.md](lark/README.md) 建 Base 和 6 张表，创建企业自建应用并加为 Base 协作者，建一个群自定义机器人拿到 Webhook。
+
+### 3. n8n 侧
+
+1. n8n 宿主机设置环境变量（见 [.env.example](.env.example)）：`LARK_APP_ID`、`LARK_APP_SECRET`、`LARK_WEBHOOK_URL`，并设置 `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`。
+2. 导入 `n8n/` 下三个 JSON（Workflows → Import from File）。
+3. 每个工作流的 **Config** 节点填入 Base 的 `app_token` 和各表 `table_id`；B 的 `formUrl` 填 Snapshots 表单链接。
+4. A 的 `GBP Reviews (paged)` 节点选择 Google OAuth2 凭据，`Places Details` 节点选择 Header Auth 凭据。
+5. 先手动执行 A，确认 Review_Records 和 Snapshots 有数据；再手动执行 C（Config 的 `targetMonth` 可临时填 `2026-10` 之类重算某月）。
+6. 全部确认后再激活三个工作流。
+
+## 本地开发
+
+```bash
+npm test          # 单元测试 + 生成工作流的结构校验
+npm run build     # 重新生成 n8n/*.json
+npm run check     # 两者都跑
+```
+
+修改 Code 节点逻辑时只改 `src/`，然后 `npm run build`。`n8n/*.json` 是生成产物。
+
+## 计算口径
+
+- 月末累计数：该月在 Paris 时区内最后一个有效快照的 `review_total`；快照日期不在月末最后 3 天内时，`anomaly_note` 标“非严格月末”。
+- 净增长 `net_growth = end_total - start_total`，允许为负；`growth_rate` 在无基期或基期为 0 时留空。
+- `new_reviews_by_date` 只对 GBP_API 门店计算，按 Review_Records 的 `created_at` 落在 Paris 月份区间统计；与净增长不一致时在 `anomaly_note` 标注。
+- `data_quality`：有本月与上月快照为 COMPLETE；本月快照来源 MANUAL 为 MANUAL；缺上月快照为 PARTIAL；本月无快照为 MISSING。
+
+## 尚未实现
+
+- Workflow D（AI 月度分析）与 E（审核发布）。
+- `review_per_1000_orders`（需要 POS 订单数）。
+- Review_Records 的 `review_text` 默认不保存（Config `keepReviewText=false`），接入 AI 分析前先确认 Google 政策与 GDPR 保留要求。
