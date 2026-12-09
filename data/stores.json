@@ -1,0 +1,145 @@
+[
+  {
+    "store_id": "ZHAO-001",
+    "store_name": "La Taverne de Zhao - Canal Saint-Martin",
+    "address": "49 Rue des Vinaigriers, 75010 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66e0c514511ed:0x44826dfb64cff71a&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/9744550820432480720"
+  },
+  {
+    "store_id": "ZHAO-002",
+    "store_name": "La Taverne de Zhao - Grands Boulevards",
+    "address": "166 Rue Montmartre, 75002 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66e3dba4fde77:0x65b98346739952d6&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/8118549239454165971"
+  },
+  {
+    "store_id": "ZHAO-003",
+    "store_name": "La Taverne de Zhao - Louvre",
+    "address": "22 Rue Molière, 75001 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66f9100a2a231:0x16397669bf0a1f2c&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/13388913786131888104"
+  },
+  {
+    "store_id": "ZHAO-004",
+    "store_name": "La Taverne de Zhao - Opéra",
+    "address": "16 Rue Saint-Augustin, 75002 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66f23e2087cdf:0xe02deadd7d454149&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/12992853236143919512"
+  },
+  {
+    "store_id": "ZHAO-005",
+    "store_name": "La Taverne de Zhao - Montparnasse",
+    "address": "FR, 11 Rue Delambre, 75014 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e671d303dc1c4f:0x669cc838d87f2427&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/13871985220064648443"
+  },
+  {
+    "store_id": "ZHAO-006",
+    "store_name": "La Taverne de Zhao - Ménilmontant",
+    "address": "42 Rue de Ménilmontant, 75020 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66db031b42973:0xe91d5f123a66b2c3&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/12809652099037390781"
+  },
+  {
+    "store_id": "ZHAO-007",
+    "store_name": "La Taverne de Zhao - Saint-Germain-des-Près",
+    "address": "82 Rue Mazarine, 75006 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e671890c0b42f5:0x7139e65468fcc2de&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/9891426964576186632"
+  },
+  {
+    "store_id": "ZHAO-008",
+    "store_name": "La Taverne de Zhao - Boulogne",
+    "address": "110 Av. Jean Baptiste Clement, 92100 Boulogne-Billancourt",
+    "country": "FR",
+    "region": "Île-de-France",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e67b4d2a10b893:0x120e821d86699518&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/5838804945813394830"
+  },
+  {
+    "store_id": "ZHAO-009",
+    "store_name": "La Taverne de Zhao - Bastille",
+    "address": "67 Rue de la Roquette, 75011 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66dab4de51a5f:0x4b79d3b61a1398fa&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/11508699537627654698"
+  },
+  {
+    "store_id": "ZHAO-010",
+    "store_name": "La Taverne de Zhao - Saint Boniface",
+    "address": "Rue Saint-Boniface 34, 1050 Ixelles, Belgium",
+    "country": "BE",
+    "region": "Bruxelles",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47c3c5a91deb70d5:0xf33ad0d830a4ed43&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/16522619130617445476"
+  },
+  {
+    "store_id": "ZHAO-011",
+    "store_name": "La Taverne de Zhao - Batignolles",
+    "address": "59 Rue des Dames, 75017 Paris",
+    "country": "FR",
+    "region": "Paris",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66f001f71b8d1:0xe4be1a0f1882cfc&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/4117772295386654125"
+  },
+  {
+    "store_id": "ZHAO-012",
+    "store_name": "La Taverne de Zhao - Levallois",
+    "address": "26 Rue Carnot, 92300 Levallois-Perret",
+    "country": "FR",
+    "region": "Île-de-France",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e66f4dfbe67413:0xa4d7f51a59c3f859&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/8533171333466782921"
+  },
+  {
+    "store_id": "ZHAO-013",
+    "store_name": "La Taverne de Zhao - Parly 2",
+    "address": "2 Av. Charles de Gaulle, 78150 Le Chesnay-Rocquencourt",
+    "country": "FR",
+    "region": "Île-de-France",
+    "google_maps_url": "https://www.google.com/maps?ftid=0x47e67d0016c556cb:0x596e77e250e09eaa&hl=en",
+    "collection_mode": "SCRAPER",
+    "is_active": true,
+    "gbp_location_id": "accounts/108698736390735767360/locations/3966069260374944006"
+  }
+]

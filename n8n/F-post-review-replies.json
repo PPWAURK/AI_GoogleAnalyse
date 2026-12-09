@@ -1,0 +1,328 @@
+{
+  "name": "ZHAO Reviews | F. Post Review Replies",
+  "nodes": [
+    {
+      "id": "50ea6cc3-1a7a-4df2-b781-a000407284be",
+      "name": "Every 10 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/10 * * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "2edcc996-16fe-4e15-84d7-877d44dd405c",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a03ad175-f50e-46a2-971c-55aa69929d5e",
+              "name": "reviewsTableId",
+              "value": "review_records",
+              "type": "string"
+            },
+            {
+              "id": "76e41bb6-0edc-4c56-880e-b6ea935877a8",
+              "name": "storesTableId",
+              "value": "stores",
+              "type": "string"
+            },
+            {
+              "id": "3bd115f3-76d6-4f25-942b-cc93a8ad5732",
+              "name": "gbpApiBase",
+              "value": "https://mybusiness.googleapis.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "id": "7033e4b2-1bf1-4e85-9f41-3028568cc70f",
+      "name": "Read Pending Replies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.reviewsTableId }}/records/search",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "paginationCompleteWhen": "other",
+              "limitPagesFetched": true,
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page_token",
+                    "value": "={{ $response.body.data.page_token }}"
+                  }
+                ]
+              },
+              "completeExpression": "={{ !$response.body.data.has_more }}",
+              "maxRequests": 50
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.REVIEWS_PIPELINE_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page_size",
+              "value": "500"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"reply_status\",\"operator\":\"is\",\"value\":[\"PENDING\"]}]},\"field_names\":[\"store_id\",\"google_review_id\",\"reply_request_text\"]}) }}"
+      },
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "b782f387-205a-4013-8b7e-c79b54de3477",
+      "name": "Read Stores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.storesTableId }}/records/search",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "paginationCompleteWhen": "other",
+              "limitPagesFetched": true,
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page_token",
+                    "value": "={{ $response.body.data.page_token }}"
+                  }
+                ]
+              },
+              "completeExpression": "={{ !$response.body.data.has_more }}",
+              "maxRequests": 50
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.REVIEWS_PIPELINE_TOKEN }}"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page_size",
+              "value": "500"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"is_active\",\"operator\":\"is\",\"value\":[\"true\"]}]},\"field_names\":[\"store_id\",\"gbp_location_id\"]}) }}"
+      },
+      "position": [
+        660,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "84299005-3196-417e-8fae-6c3289cbcde5",
+      "name": "Build Reply Requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/build-reply-requests.js ----\nconst GBP_LOCATION = /^accounts\\/[^/]+\\/locations\\/[^/]+$/;\nconst REPLY_MAX = 4096;\n\n/**\n * 把后端里 reply_status=PENDING 的评论与门店 GBP 位置配对，生成要发给 Google 的回复请求。\n * 缺少 review id、位置或文本的请求不发，直接标记 FAILED，避免卡在 PENDING。\n */\nfunction run(pendingPages, storePages) {\n  const stores = new Map(collectLarkRecords(storePages).map((s) => [s.store_id, s.gbp_location_id]));\n  const send = [];\n  const rejected = [];\n  for (const r of collectLarkRecords(pendingPages)) {\n    const comment = String(r.reply_request_text ?? \"\").trim();\n    const location = stores.get(r.store_id);\n    const problem = !r.google_review_id ? \"缺少 Google 评论 ID\"\n      : !GBP_LOCATION.test(location ?? \"\") ? \"门店缺少 GBP 位置\"\n      : !comment || comment.length > REPLY_MAX ? \"回复内容无效\"\n      : null;\n    if (problem) rejected.push({ record_id: r.record_id, error: problem });\n    else send.push({ record_id: r.record_id, url_path: `${location}/reviews/${r.google_review_id}/reply`, comment });\n  }\n  return { send, rejected };\n}\n\n/** 把 Google 的回复结果转成要写回后端的字段更新（SENT 同步 has_reply/reply_text，FAILED 记录原因）。 */\nfunction buildResultUpdates(send, responses, rejected, nowMs) {\n  const updates = rejected.map((r) => ({ record_id: r.record_id, fields: { reply_status: \"FAILED\", reply_error: r.error.slice(0, 250) } }));\n  send.forEach((req, i) => {\n    const res = responses[i]?.json ?? {};\n    if (res.error || !res.comment) {\n      const msg = res.error?.message ?? res.error ?? \"Google 未返回回复\";\n      updates.push({ record_id: req.record_id, fields: { reply_status: \"FAILED\", reply_error: String(msg).slice(0, 250) } });\n    } else {\n      updates.push({ record_id: req.record_id, fields: { reply_status: \"SENT\", reply_error: \"\", has_reply: true, reply_text: req.comment, reply_updated_at: nowMs } });\n    }\n  });\n  return updates;\n}\n\n// ---- n8n 节点入口 ----\nconst pending = $('Read Pending Replies').all();\nconst { send, rejected } = run(pending, $input.all());\nreturn [{ json: { send, rejected } }];\n"
+      },
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "id": "5a016883-bf00-4fd4-b6df-78e605d43be1",
+      "name": "Split Sends",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const { send } = $input.first().json; return send.map((s) => ({ json: s }));"
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "id": "d21b45c6-6b8c-4cdf-a633-89ac152ab56d",
+      "name": "Post Reply to Google",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Config').first().json.gbpApiBase }}/v4/{{ $json.url_path }}",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ comment: $json.comment }) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api"
+      },
+      "position": [
+        1320,
+        300
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "61c474eb-a358-4487-b080-0813b83bc4c3",
+      "name": "Report Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  return createRecordsClient(`${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`, token, http);\n}\n\n/**\n * ZHAO's family 后端的评论数据接口（/api/google-reviews/pipeline），与 Lark Bitable 记录接口同形；\n * tableId 用表名（stores、review_records…）。apiBase 形如 https://api.zhaosfamily.com/api。\n */\nfunction createZhaoClient({ apiBase, token, http }) {\n  if (!apiBase || !token) throw new Error(\"ZHAO_API_URL / REVIEWS_PIPELINE_TOKEN 未配置（n8n 环境变量）\");\n  return createRecordsClient(`${String(apiBase).replace(/\\/+$/, \"\")}/google-reviews/pipeline/tables`, token, http);\n}\n\nfunction createRecordsClient(base, token, http) {\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = conditions.length > 0 ? { filter: { conjunction: \"and\", conditions } } : {};\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    /** clear：更新时，这些字段若新值为空就显式清空（Lark 的 null 会清空数字字段），避免旧值残留；新建时不发送。 */\n    async upsertByKey(tableId, keyField, fields, { clear = [] } = {}) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        const cleared = Object.fromEntries(clear.filter((name) => fields[name] === undefined || fields[name] === null).map((name) => [name, null]));\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields: { ...fields, ...cleared } }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- src/nodes/build-reply-requests.js ----\nconst GBP_LOCATION = /^accounts\\/[^/]+\\/locations\\/[^/]+$/;\nconst REPLY_MAX = 4096;\n\n/**\n * 把后端里 reply_status=PENDING 的评论与门店 GBP 位置配对，生成要发给 Google 的回复请求。\n * 缺少 review id、位置或文本的请求不发，直接标记 FAILED，避免卡在 PENDING。\n */\nfunction run(pendingPages, storePages) {\n  const stores = new Map(collectLarkRecords(storePages).map((s) => [s.store_id, s.gbp_location_id]));\n  const send = [];\n  const rejected = [];\n  for (const r of collectLarkRecords(pendingPages)) {\n    const comment = String(r.reply_request_text ?? \"\").trim();\n    const location = stores.get(r.store_id);\n    const problem = !r.google_review_id ? \"缺少 Google 评论 ID\"\n      : !GBP_LOCATION.test(location ?? \"\") ? \"门店缺少 GBP 位置\"\n      : !comment || comment.length > REPLY_MAX ? \"回复内容无效\"\n      : null;\n    if (problem) rejected.push({ record_id: r.record_id, error: problem });\n    else send.push({ record_id: r.record_id, url_path: `${location}/reviews/${r.google_review_id}/reply`, comment });\n  }\n  return { send, rejected };\n}\n\n/** 把 Google 的回复结果转成要写回后端的字段更新（SENT 同步 has_reply/reply_text，FAILED 记录原因）。 */\nfunction buildResultUpdates(send, responses, rejected, nowMs) {\n  const updates = rejected.map((r) => ({ record_id: r.record_id, fields: { reply_status: \"FAILED\", reply_error: r.error.slice(0, 250) } }));\n  send.forEach((req, i) => {\n    const res = responses[i]?.json ?? {};\n    if (res.error || !res.comment) {\n      const msg = res.error?.message ?? res.error ?? \"Google 未返回回复\";\n      updates.push({ record_id: req.record_id, fields: { reply_status: \"FAILED\", reply_error: String(msg).slice(0, 250) } });\n    } else {\n      updates.push({ record_id: req.record_id, fields: { reply_status: \"SENT\", reply_error: \"\", has_reply: true, reply_text: req.comment, reply_updated_at: nowMs } });\n    }\n  });\n  return updates;\n}\n\n// ---- n8n 节点入口 ----\nconst { send, rejected } = $('Build Reply Requests').first().json;\nconst updates = buildResultUpdates(send, $input.all(), rejected, Date.now());\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createZhaoClient({ apiBase: $env.ZHAO_API_URL, token: $env.REVIEWS_PIPELINE_TOKEN, http });\nconst n = updates.length ? await client.batchUpdate('review_records', updates) : 0;\nreturn [{ json: { updated: n, sent: updates.filter((u) => u.fields.reply_status === 'SENT').length } }];\n"
+      },
+      "position": [
+        1540,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every 10 min": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Pending Replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Pending Replies": {
+      "main": [
+        [
+          {
+            "node": "Read Stores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Stores": {
+      "main": [
+        [
+          {
+            "node": "Build Reply Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reply Requests": {
+      "main": [
+        [
+          {
+            "node": "Split Sends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Sends": {
+      "main": [
+        [
+          {
+            "node": "Post Reply to Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Reply to Google": {
+      "main": [
+        [
+          {
+            "node": "Report Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "saveExecutionProgress": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

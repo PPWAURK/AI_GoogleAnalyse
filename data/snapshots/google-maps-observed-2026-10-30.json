@@ -1,0 +1,341 @@
+{
+  "observed_at": "2026-10-30T16:07:37.866Z",
+  "timezone": "Europe/Paris",
+  "source": "GOOGLE_MAPS_BROWSER",
+  "stores": [
+    {
+      "branch": "Saint Boniface",
+      "name": "La Taverne De ZHAO_Saint Boniface",
+      "url": "https://www.google.com/maps/place/La+Taverne+De+ZHAO_Saint+Boniface/@50.8362468,4.3637989,17z/data=!3m1!4b1!4m6!3m5!1s0x47c3c5a91deb70d5:0xf33ad0d830a4ed43!8m2!3d50.8362468!4d4.3637989!16s%2Fg%2F11x6pkq2kx?hl=en&entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D",
+      "address": "Address: Rue Saint-Boniface 34, 1050 Ixelles, Belgium ",
+      "labels": [
+        "4.7 stars ",
+        "1,826 reviews",
+        "5 stars, 1,473 reviews",
+        "4 stars, 256 reviews",
+        "3 stars, 48 reviews",
+        "2 stars, 21 reviews",
+        "1 stars, 28 reviews",
+        "4.7 stars"
+      ]
+    },
+    {
+      "branch": "Parly 2",
+      "name": "La Taverne de Zhao - Parly 2",
+      "url": "https://www.google.com/maps/place/La+Taverne+de+Zhao+-+Parly+2/@48.8263248,2.1186343,17z/data=!3m1!4b1!4m6!3m5!1s0x47e67d0016c556cb:0x596e77e250e09eaa!8m2!3d48.8263248!4d2.1186343!16s%2Fg%2F11nb5n_f4x?hl=en&entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D",
+      "address": "Address: 2 Av. Charles de Gaulle, 78150 Le Chesnay-Rocquencourt ",
+      "labels": [
+        "4.8 stars ",
+        "625 reviews",
+        "5 stars, 532 reviews",
+        "4 stars, 76 reviews",
+        "3 stars, 9 reviews",
+        "2 stars, 2 reviews",
+        "1 stars, 6 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Montparnasse",
+      "name": "La Taverne de Zhao",
+      "url": "https://www.google.com/maps?ftid=0x47e671d303dc1c4f:0x669cc838d87f2427&hl=en",
+      "address": "Address: FR, 11 Rue Delambre, 75014 Paris ",
+      "labels": [
+        "4.8 stars ",
+        "2,536 reviews",
+        "5 stars, 2,240 reviews",
+        "4 stars, 233 reviews",
+        "3 stars, 33 reviews",
+        "2 stars, 13 reviews",
+        "1 stars, 17 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Bastille",
+      "name": "La Taverne De ZHAO_Bastille",
+      "url": "https://www.google.com/maps?ftid=0x47e66dab4de51a5f:0x4b79d3b61a1398fa&hl=en",
+      "address": "Address: 67 Rue de la Roquette, 75011 Paris ",
+      "labels": [
+        "4.9 stars ",
+        "2,931 reviews",
+        "5 stars, 2,626 reviews",
+        "4 stars, 253 reviews",
+        "3 stars, 34 reviews",
+        "2 stars, 8 reviews",
+        "1 stars, 10 reviews",
+        "4.9 stars"
+      ]
+    },
+    {
+      "branch": "Opéra",
+      "name": "La Taverne de Zhao",
+      "url": "https://www.google.com/maps?ftid=0x47e66f23e2087cdf:0xe02deadd7d454149&hl=en",
+      "address": "Address: 16 Rue Saint-Augustin, 75002 Paris ",
+      "labels": [
+        "4.8 stars ",
+        "6,897 reviews",
+        "5 stars, 5,737 reviews",
+        "4 stars, 920 reviews",
+        "3 stars, 131 reviews",
+        "2 stars, 42 reviews",
+        "1 stars, 67 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Louvre",
+      "name": "La Taverne De ZHAO",
+      "url": "https://www.google.com/maps?ftid=0x47e66f9100a2a231:0x16397669bf0a1f2c&hl=en",
+      "address": "Address: 22 Rue Molière, 75001 Paris ",
+      "labels": [
+        "4.8 stars ",
+        "3,351 reviews",
+        "5 stars, 2,874 reviews",
+        "4 stars, 340 reviews",
+        "3 stars, 62 reviews",
+        "2 stars, 22 reviews",
+        "1 stars, 53 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Canal Saint-Martin",
+      "name": "La Taverne de Zhao_Canal Saint-Martin",
+      "url": "https://www.google.com/maps?ftid=0x47e66e0c514511ed:0x44826dfb64cff71a&hl=en",
+      "address": "Address: 49 Rue des Vinaigriers, 75010 Paris ",
+      "labels": [
+        "4.8 stars ",
+        "3,136 reviews",
+        "5 stars, 2,684 reviews",
+        "4 stars, 323 reviews",
+        "3 stars, 62 reviews",
+        "2 stars, 33 reviews",
+        "1 stars, 34 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Ménilmontant",
+      "name": "La Taverne De ZHAO_Ménilmontant",
+      "url": "https://www.google.com/maps?ftid=0x47e66db031b42973:0xe91d5f123a66b2c3&hl=en",
+      "address": "Address: 42 Rue de Ménilmontant, 75020 Paris ",
+      "labels": [
+        "4.9 stars ",
+        "2,352 reviews",
+        "5 stars, 2,141 reviews",
+        "4 stars, 177 reviews",
+        "3 stars, 16 reviews",
+        "2 stars, 4 reviews",
+        "1 stars, 14 reviews",
+        "4.9 stars"
+      ]
+    },
+    {
+      "branch": "Grands Boulevards",
+      "name": "La Taverne de Zhao_Grands Boulevards",
+      "url": "https://www.google.com/maps/place/La+Taverne+de+Zhao_Grands+Boulevards/@48.8705055,2.3430087,17z/data=!3m1!4b1!4m6!3m5!1s0x47e66e3dba4fde77:0x65b98346739952d6!8m2!3d48.8705055!4d2.3430087!16s%2Fg%2F11g8tdzz_3?hl=en&entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D",
+      "address": "Address: 166 Rue Montmartre, 75002 Paris ",
+      "labels": [
+        "4.8 stars ",
+        "3,336 reviews",
+        "5 stars, 2,823 reviews",
+        "4 stars, 371 reviews",
+        "3 stars, 76 reviews",
+        "2 stars, 31 reviews",
+        "1 stars, 35 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Batignolles",
+      "name": "La Taverne de Zhao Batignolles",
+      "url": "https://www.google.com/maps?ftid=0x47e66f001f71b8d1:0xe4be1a0f1882cfc&hl=en",
+      "address": "Address: 59 Rue des Dames, 75017 Paris ",
+      "labels": [
+        "4.9 stars ",
+        "1,544 reviews",
+        "5 stars, 1,405 reviews",
+        "4 stars, 116 reviews",
+        "3 stars, 11 reviews",
+        "2 stars, 2 reviews",
+        "1 stars, 10 reviews",
+        "4.9 stars"
+      ]
+    },
+    {
+      "branch": "Boulogne",
+      "name": "La Taverne de Zhao Boulogne",
+      "url": "https://www.google.com/maps?ftid=0x47e67b4d2a10b893:0x120e821d86699518&hl=en",
+      "address": "Address: 110 Av. Jean Baptiste Clement, 92100 Boulogne-Billancourt ",
+      "labels": [
+        "4.9 stars ",
+        "1,739 reviews",
+        "5 stars, 1,571 reviews",
+        "4 stars, 123 reviews",
+        "3 stars, 24 reviews",
+        "2 stars, 11 reviews",
+        "1 stars, 10 reviews",
+        "4.9 stars"
+      ]
+    },
+    {
+      "branch": "Levallois",
+      "name": "La Taverne De ZHAO_Levallois",
+      "url": "https://www.google.com/maps?ftid=0x47e66f4dfbe67413:0xa4d7f51a59c3f859&hl=en",
+      "address": "Address: 26 Rue Carnot, 92300 Levallois-Perret ",
+      "labels": [
+        "4.8 stars ",
+        "787 reviews",
+        "5 stars, 684 reviews",
+        "4 stars, 70 reviews",
+        "3 stars, 10 reviews",
+        "2 stars, 9 reviews",
+        "1 stars, 14 reviews",
+        "4.8 stars"
+      ]
+    },
+    {
+      "branch": "Saint-Germain-des-Près",
+      "address": "Address: 82 Rue Mazarine, 75006 Paris",
+      "url": "https://www.google.com/maps/place/La+Taverne+de+Zhao_Saint-Germain-des-Pr%C3%A8s/@48.8538648,2.3382294,17z/data=!4m8!3m7!1s0x47e671890c0b42f5:0x7139e65468fcc2de!8m2!3d48.8538648!4d2.3382294!9m1!1b1!16s%2Fg%2F11w1kmc1jv?entry=ttu&g_ep=EgoyMDI2MTAyOC4wIKXMDSoASAFQAw%3D%3D",
+      "labels": [
+        "5 étoiles, 3 976 avis",
+        "4 étoiles, 406 avis",
+        "3 étoiles, 54 avis",
+        "2 étoiles, 13 avis",
+        "1 étoiles, 21 avis",
+        "4,9 étoiles"
+      ],
+      "name": "La Taverne de Zhao_Saint-Germain-des-Près"
+    }
+  ],
+  "review_validation": {
+    "branch": "Saint-Germain-des-Près",
+    "sort": "NEWEST",
+    "initial_loaded": 10,
+    "after_scroll_loaded": 20,
+    "sample": [
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2tsWVJWazVRbDlxVVhONGFrTjJiM0p2T0dwdWMxRRAB",
+        "rating": 5,
+        "relative_time": "il y a un jour"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2w5dFpsQkdjV3BqY3pKbGVFOWhabTgyUkhRNFlXYxAB",
+        "rating": 5,
+        "relative_time": "il y a un jour"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT25SaE5VOHhVWFZ2TlhOUGIzaHNWVnBCWDBoVFJWRRAB",
+        "rating": 4,
+        "relative_time": "il y a 2 jours"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2taT1p6WTFkbGRPWVRJMVRGTldaMnhXZEZkTlNuYxAB",
+        "rating": 5,
+        "relative_time": "il y a 2 jours"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT21SR1JIRjFlVEl6Y0V0RVduWktZMlppVjNaTlVrRRAB",
+        "rating": 5,
+        "relative_time": "il y a 3 jours"
+      },
+      {
+        "has_reply": true,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT25nelFtczNjbVpyU1hab2J6QjJhbGRtZFRoaVRrRRAB",
+        "rating": 3,
+        "relative_time": "il y a 4 jours"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2taeWVXNTRiM000UXpacVVrOXJkMWRyVEhaVlUxRRAB",
+        "rating": 5,
+        "relative_time": "il y a 5 jours"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2sxSlRIUXlVM1J3Vkc1UVdrUTRhREkwYjBaUGJHYxAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT25WallURnhYek52ZVZoYWR6VjJaVGhvUTNwRFpYYxAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT214UmVXRklaVUZ1WjFkelZGQnNVVGRxY0VZMWRWRRAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": true,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2pCUmFXNWlhVVJ3Wm04d2NXcEdhblU1ZUVwRVgzYxAB",
+        "rating": 1,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT25aMGQxSjRSVXQzYXpKNVRYbHVaWFIxVXpkc2JHYxAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2xGSFVHNVlVVE4xZWkxdmIzSmZZbWRGUWt3elJWRRAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2tsME9WOXNURmxOT0daRmJHVldVa3RyZWpKU1JuYxAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2sxTVNFWlNlbXN6YkhwdWRVMUVNRGhNTlVWblNGRRAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT21KTE9VbFBSQzFHZGpSYVJFRkVZVXh2WnpWclRVRRAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2pWTE1VbzBMVmd5VURBMGVIcENjSHBPVFZkeVVWRRAB",
+        "rating": 4,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2xOZlIyUkNXSFpqWWpReVIzbEdWR0oyWmpoM1dVRRAB",
+        "rating": 5,
+        "relative_time": "il y a une semaine"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2sxZlExWjFlRXhuYlV0elRrMXhkazEwVjBOemIwRRAB",
+        "rating": 5,
+        "relative_time": "il y a 2 semaines"
+      },
+      {
+        "has_reply": false,
+        "id": "Ci9DQUlRQUNvZENodHljRjlvT2xWa01DMXhObE00ZERrM2NFdzVMWEl6UnpCak5tYxAB",
+        "rating": 5,
+        "relative_time": "il y a 2 semaines"
+      }
+    ]
+  }
+}

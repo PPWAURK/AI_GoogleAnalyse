@@ -1,18 +1,28 @@
 import { collectLarkRecords } from "../lib/lark.js";
-import { parisMonthRange, parisDateString, previousMonth, daysInMonth } from "../lib/time.js";
+import { reassignmentAdjustments } from "../lib/reassign.js";
+import { cycleRange, nextMonth, parisDateString, previousMonth } from "../lib/time.js";
 
-const MONTH_END_TOLERANCE_DAYS = 3;
+const MONTH_END_TOLERANCE_MS = 3 * 86400000 + 2 * 3600000; // 3 天，加 2 小时容纳夏令时切换
 
-function latestSnapshotInMonth(snapshots, month) {
-  const { startMs, endMs } = parisMonthRange(month);
-  const inMonth = snapshots.filter((s) => s.observed_date >= startMs && s.observed_date < endMs && s.capture_status !== "MISSING");
-  if (inMonth.length === 0) return null;
-  return inMonth.reduce((a, b) => (b.observed_date > a.observed_date ? b : a));
+/**
+ * 快照归属区间。自然月为 [月初, 下月初)；
+ * 按截止日统计时，快照时间戳是实际采集时刻（如 25 日 03:30），
+ * 截止日当天的快照应算作该周期的期末，故区间为 [截止日次日 00:00, 下周期截止日次日 00:00)。
+ */
+function snapshotRange(month, cutoffDay) {
+  return cycleRange(month, cutoffDay === 0 ? 0 : cutoffDay + 1);
 }
 
-function isStrictMonthEnd(snapshot, month) {
-  const day = Number(parisDateString(snapshot.observed_date).slice(8, 10));
-  return day > daysInMonth(month) - MONTH_END_TOLERANCE_DAYS;
+function latestSnapshotInCycle(snapshots, month, cutoffDay) {
+  const { startMs, endMs } = snapshotRange(month, cutoffDay);
+  const inCycle = snapshots.filter((s) => s.observed_date >= startMs && s.observed_date < endMs && s.capture_status !== "MISSING");
+  if (inCycle.length === 0) return null;
+  return inCycle.reduce((a, b) => (b.observed_date > a.observed_date ? b : a));
+}
+
+function isStrictCycleEnd(snapshot, month, cutoffDay) {
+  const { endMs } = snapshotRange(month, cutoffDay);
+  return snapshot.observed_date >= endMs - MONTH_END_TOLERANCE_MS;
 }
 
 function round(n, digits) {
@@ -20,11 +30,11 @@ function round(n, digits) {
 }
 
 /** 单店单月 KPI。 */
-export function computeStoreMetrics(store, snapshots, newReviewsByDate, month, nowMs) {
+export function computeStoreMetrics(store, snapshots, newReviewsByDate, month, nowMs, cutoffDay = 0) {
   const prevMonth = previousMonth(month);
   const own = snapshots.filter((s) => s.store_id === store.store_id);
-  const end = latestSnapshotInMonth(own, month);
-  const start = latestSnapshotInMonth(own, prevMonth);
+  const end = latestSnapshotInCycle(own, month, cutoffDay);
+  const start = latestSnapshotInCycle(own, prevMonth, cutoffDay);
   const notes = [];
 
   const start_total = start ? Number(start.review_total) : null;
@@ -47,8 +57,8 @@ export function computeStoreMetrics(store, snapshots, newReviewsByDate, month, n
   } else {
     data_quality = "COMPLETE";
   }
-  if (end && !isStrictMonthEnd(end, month)) notes.push(`非严格月末：本月快照日期 ${parisDateString(end.observed_date)}`);
-  if (start && !isStrictMonthEnd(start, prevMonth)) notes.push(`非严格月末：上月快照日期 ${parisDateString(start.observed_date)}`);
+  if (end && !isStrictCycleEnd(end, month, cutoffDay)) notes.push(`非严格月末：本月快照日期 ${parisDateString(end.observed_date)}`);
+  if (start && !isStrictCycleEnd(start, prevMonth, cutoffDay)) notes.push(`非严格月末：上月快照日期 ${parisDateString(start.observed_date)}`);
   if (net_growth !== null && net_growth < 0) notes.push(`累计数下降 ${net_growth}（评论被删除/隐藏或数据校正）`);
   if (net_growth !== null && newReviewsByDate !== null && newReviewsByDate !== net_growth) {
     notes.push(`净增长 ${net_growth} 与按创建日期新增 ${newReviewsByDate} 不一致`);
@@ -77,32 +87,49 @@ export function computeStoreMetrics(store, snapshots, newReviewsByDate, month, n
   };
 }
 
-/** 统计每店在该月（Paris 时区）按 created_at 的新增评论数。 */
-export function countNewReviewsByStore(reviews, month) {
-  const { startMs, endMs } = parisMonthRange(month);
+/** 把 Review_Daily 的每日计数按门店累加：周期（Paris 时区）内每天的总评论数。 */
+export function countNewReviewsByStore(dailyRows, month, cutoffDay = 0) {
+  const { startMs, endMs } = cycleRange(month, cutoffDay);
   const counts = new Map();
-  for (const r of reviews) {
-    const ms = Number(r.created_at);
-    if (ms >= startMs && ms < endMs) counts.set(r.store_id, (counts.get(r.store_id) ?? 0) + 1);
+  for (const d of dailyRows) {
+    const ms = Number(d.review_date);
+    if (ms >= startMs && ms < endMs) counts.set(d.store_id, (counts.get(d.store_id) ?? 0) + Number(d.total_count));
   }
   return counts;
 }
 
-/**
- * storePages / snapshotPages / reviewPages：Lark search 分页输出。
- * 返回 Monthly_Metrics 行数组，并附带覆盖率汇总。
- */
-export function run(storePages, snapshotPages, reviewPages, month, nowMs = Date.now()) {
-  const stores = collectLarkRecords(storePages).filter((s) => s.store_id && s.is_active !== false);
-  const snapshots = collectLarkRecords(snapshotPages).map((s) => ({ ...s, observed_date: Number(s.observed_date) }));
-  const reviews = collectLarkRecords(reviewPages);
-  const counts = countNewReviewsByStore(reviews, month);
-
-  const rows = stores.map((store) => {
+/** 已拍平的记录 → Monthly_Metrics 行。工作流与回填脚本共用。 */
+export function computeMonthRows(stores, snapshots, dailyRows, month, nowMs, cutoffDay = 0, reassigned = []) {
+  const counts = countNewReviewsByStore(dailyRows, month, cutoffDay);
+  const adjustments = reassignmentAdjustments(reassigned);
+  return stores.map((store) => {
     const hasDetail = store.collection_mode === "GBP_API" || store.collection_mode === "SCRAPER";
     const byDate = hasDetail ? (counts.get(store.store_id) ?? 0) : null;
-    return computeStoreMetrics(store, snapshots, byDate, month, nowMs);
+    const row = computeStoreMetrics(store, snapshots, byDate, month, nowMs, cutoffDay);
+    const moved = hasDetail ? (adjustments[store.store_id]?.total ?? 0) : 0;
+    if (moved === 0) return row;
+    // 谷歌自己的累计数和净增长不动，只修正「按创建日期新增」：审核员把评论改归属到别的门店
+    const note = `含人工改归属 ${moved > 0 ? "+" : ""}${moved} 条`;
+    return { ...row, new_reviews_by_date: byDate + moved, anomaly_note: [row.anomaly_note, note].filter(Boolean).join("；") };
   });
+}
+
+/** 从 firstMonth 到 lastMonth（含）的月份列表，如 2026-01 … 2026-10。 */
+export function monthsBetween(firstMonth, lastMonth) {
+  const months = [];
+  for (let m = firstMonth; m <= lastMonth; m = nextMonth(m)) months.push(m);
+  return months;
+}
+
+/**
+ * storePages / snapshotPages / dailyPages：Lark search 分页输出（dailyPages 为 Review_Daily）。
+ * 返回 Monthly_Metrics 行数组，并附带覆盖率汇总。
+ */
+export function run(storePages, snapshotPages, dailyPages, month, nowMs = Date.now(), cutoffDay = 0, reassigned = []) {
+  const stores = collectLarkRecords(storePages).filter((s) => s.store_id && s.is_active === true); // Lark 不返回未勾选的复选框
+  const snapshots = collectLarkRecords(snapshotPages).map((s) => ({ ...s, observed_date: Number(s.observed_date) }));
+  const dailyRows = collectLarkRecords(dailyPages);
+  const rows = computeMonthRows(stores, snapshots, dailyRows, month, nowMs, cutoffDay, reassigned);
   const covered = rows.filter((r) => r.data_quality !== "MISSING").length;
   return {
     month,

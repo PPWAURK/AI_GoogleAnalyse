@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { buildWorkflowA } from "../scripts/workflow-a.mjs";
 import { buildWorkflowB } from "../scripts/workflow-b.mjs";
 import { buildWorkflowC } from "../scripts/workflow-c.mjs";
+import { buildWorkflowD } from "../scripts/workflow-d.mjs";
+import { buildWorkflowE } from "../scripts/workflow-e.mjs";
 
+const ZHAO_ENV = { ZHAO_API_URL: "https://zhao.test/api", REVIEWS_PIPELINE_TOKEN: "pt" };
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const workflows = [buildWorkflowA(), buildWorkflowB(), buildWorkflowC()].map((w) => w.toJSON());
 
@@ -41,8 +44,6 @@ test("Lark search bodies never nest {{ }} inside the outer expression", () => {
       assert.ok(!inner.includes("{{"), `${wf.name} / ${node.name} has nested {{ }}: ${body}`);
     }
   }
-  const c = workflows[2].nodes.find((n) => n.name === "Read Snapshots");
-  assert.match(c.parameters.jsonBody, /String\(\$\('Resolve Month'\)\.first\(\)\.json\.snapStartMs\)/);
 });
 
 test("bundled Split Stores script runs against stubbed n8n globals", async () => {
@@ -66,7 +67,7 @@ test("bundled Upsert Snapshot script upserts via injected helpers", async () => 
   };
   const $input = { first: () => ({ json: { store_id: "A", status: "OK", snapshot: { snapshot_key: "A:2026-10-30", store_id: "A", review_total: 5, average_rating: null } } }) };
   const fn = new AsyncFunction("$input", "$", "$env", node.parameters.jsCode);
-  const out = await fn.call(ctx, $input, (name) => nodes[name], {});
+  const out = await fn.call(ctx, $input, (name) => nodes[name], ZHAO_ENV);
   assert.equal(out[0].json.snapshot_result, "created");
   assert.equal(calls.length, 3, "search + create snapshot + update store status");
   assert.ok(!("average_rating" in calls[1].body.records[0].fields), "null fields stripped");
@@ -77,4 +78,18 @@ test("placeholders are present so operators know what to fill in", () => {
   const text = JSON.stringify(workflows);
   assert.match(text, /REPLACE_WITH_BASE_APP_TOKEN/);
   assert.ok(!text.includes("app_secret\":\""), "no secret literal in workflow files");
+});
+
+test("review workflows read and write ZHAO's family, not Lark Base", () => {
+  for (const build of [buildWorkflowA, buildWorkflowC, buildWorkflowD, buildWorkflowE]) {
+    const wf = build().toJSON();
+    const text = JSON.stringify(wf);
+    const urls = wf.nodes.map((n) => n.parameters.url).filter(Boolean);
+    assert.equal(urls.some((u) => u.includes("/bitable/")), false, "no HTTP node reads Lark Base");
+    assert.equal(text.includes("larkAppToken"), false);
+    assert.equal(/= createLarkClient\(/.test(text), false, "no Code node builds a Lark Base client");
+    assert.match(text, /createZhaoClient\(\{ apiBase: \$env\.ZHAO_API_URL/);
+  }
+  const reader = buildWorkflowA().toJSON().nodes.find((n) => n.name === "Read Active Stores");
+  assert.equal(reader.parameters.url, "={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.storesTableId }}/records/search");
 });

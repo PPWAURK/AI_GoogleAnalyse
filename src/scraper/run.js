@@ -24,7 +24,7 @@ async function login() {
   console.log("即将打开一个普通的 Chrome 窗口：请手动登录 Google 账号（建议专用账号），完成后关闭整个 Chrome。");
   console.log("脚本不会读取或保存你的密码，只是复用 Chrome 自己保存的登录状态。");
   await openChromeForLogin();
-  console.log("登录状态已保存到专用目录。下一步：npm run scrape -- <store_id>");
+  console.log("Chrome 已关闭。若已成功登录，下一步：npm run scrape -- <store_id>；若登录未完成，请重新运行 npm run scrape:login。");
 }
 
 async function larkToken(apiBase) {

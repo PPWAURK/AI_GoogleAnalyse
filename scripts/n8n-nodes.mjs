@@ -29,17 +29,17 @@ export function code(name, jsCode, position, extra = {}) {
   return node(name, "n8n-nodes-base.code", 2, { mode: "runOnceForAllItems", jsCode }, position, extra);
 }
 
+/** n8n HTTP 节点的翻页选项：options.pagination.pagination（少一层时 n8n 会静默忽略翻页）。 */
+export function paginationOption(settings) {
+  return { pagination: { pagination: { paginationMode: "updateAParameterInEachRequest", paginationCompleteWhen: "other", limitPagesFetched: true, ...settings } } };
+}
+
 export function larkPagination() {
-  return {
-    pagination: {
-      paginationMode: "updateAParameterInEachRequest",
-      parameters: { parameters: [{ type: "qs", name: "page_token", value: "={{ $response.body.data.page_token }}" }] },
-      paginationCompleteWhen: "other",
-      completeExpression: "={{ !$response.body.data.has_more }}",
-      limitPagesFetched: true,
-      maxRequests: 50,
-    },
-  };
+  return paginationOption({
+    parameters: { parameters: [{ type: "qs", name: "page_token", value: "={{ $response.body.data.page_token }}" }] },
+    completeExpression: "={{ !$response.body.data.has_more }}",
+    maxRequests: 50,
+  });
 }
 
 export function http(name, { method, url, headers = {}, query = {}, jsonBody, auth, options = {} }, position, extra = {}) {
@@ -67,8 +67,14 @@ export function http(name, { method, url, headers = {}, query = {}, jsonBody, au
   return node(name, "n8n-nodes-base.httpRequest", 4.2, params, position, extra);
 }
 
+/** n8n 把 "}}" 当作表达式结束符；在连续的 } 之间补空格，保持 JavaScript 语义不变。 */
+function exprSafe(js) {
+  return js.replace(/\}(?=\})/g, "} ");
+}
+
 export function larkSearch(name, { table, conditions, fieldNames }, position) {
-  const body = { filter: { conjunction: "and", conditions } };
+  const body = {};
+  if (conditions.length > 0) body.filter = { conjunction: "and", conditions };
   if (fieldNames) body.field_names = fieldNames;
   return http(name, {
     method: "POST",
@@ -76,7 +82,25 @@ export function larkSearch(name, { table, conditions, fieldNames }, position) {
     query: { page_size: "500" },
     headers: { Authorization: "=Bearer {{ $('Lark Token').first().json.tenant_access_token }}" },
     // 条件值里的 "={{ expr }}" 改写成 String(expr)，避免在表达式内嵌套 {{ }}
-    jsonBody: `={{ JSON.stringify(${JSON.stringify(body).replace(/"=\{\{\s*(.*?)\s*\}\}"/g, "String($1)")}) }}`,
+    jsonBody: `={{ JSON.stringify(${exprSafe(JSON.stringify(body).replace(/"=\{\{\s*(.*?)\s*\}\}"/g, "String($1)"))}) }}`,
+    options: larkPagination(),
+  }, position, { retryOnFail: true, maxTries: 3, waitBetweenTries: 3000 });
+}
+
+/**
+ * 读 ZHAO's family 后端的评论表（替代 larkSearch；返回格式与 Lark 相同，下游节点不用改）。
+ * table 是 Config 里存表名的键；需要 n8n 环境变量 ZHAO_API_URL、REVIEWS_PIPELINE_TOKEN。
+ */
+export function zhaoSearch(name, { table, conditions, fieldNames }, position) {
+  const body = {};
+  if (conditions.length > 0) body.filter = { conjunction: "and", conditions };
+  if (fieldNames) body.field_names = fieldNames;
+  return http(name, {
+    method: "POST",
+    url: `={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.${table} }}/records/search`,
+    query: { page_size: "500" },
+    headers: { Authorization: "=Bearer {{ $env.REVIEWS_PIPELINE_TOKEN }}" },
+    jsonBody: `={{ JSON.stringify(${exprSafe(JSON.stringify(body).replace(/"=\{\{\s*(.*?)\s*\}\}"/g, "String($1)"))}) }}`,
     options: larkPagination(),
   }, position, { retryOnFail: true, maxTries: 3, waitBetweenTries: 3000 });
 }
@@ -87,14 +111,6 @@ export function larkToken(position) {
     url: "={{ $('Config').first().json.larkApiBase }}/open-apis/auth/v3/tenant_access_token/internal",
     jsonBody: "={{ JSON.stringify({ app_id: $env.LARK_APP_ID, app_secret: $env.LARK_APP_SECRET }) }}",
   }, position, { retryOnFail: true, maxTries: 3, waitBetweenTries: 3000 });
-}
-
-export function larkWebhook(name, textExpression, position) {
-  return http(name, {
-    method: "POST",
-    url: "={{ $env.LARK_WEBHOOK_URL }}",
-    jsonBody: `={{ JSON.stringify({ msg_type: "text", content: { text: ${textExpression} } }) }}`,
-  }, position);
 }
 
 export function ifNode(name, leftValue, position) {

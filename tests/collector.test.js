@@ -39,10 +39,12 @@ test("normalize converts GBP pages into review rows and a snapshot", () => {
   ];
   const out = normalize(pages, store, NOW);
   assert.equal(out.status, "OK");
-  assert.equal(out.reviews.length, 2, "duplicates across pages collapse, invalid rating dropped");
-  assert.equal(out.reviews[0].review_key, "ZHAO-001:AbC");
-  assert.equal(out.reviews[0].review_text, "", "text not kept by default");
-  assert.equal(out.reviews[1].has_reply, true);
+  assert.equal(out.reviews.length, 1, "only 3-star-or-lower reviews are stored; duplicates collapse, invalid rating dropped");
+  assert.equal(out.reviews[0].review_key, "ZHAO-001:DeF");
+  assert.equal(out.reviews[0].has_reply, true);
+  assert.deepEqual(out.positives.map((p) => p.review_key), ["ZHAO-001:AbC"]);
+  assert.equal(out.daily.reduce((a, d) => a + d.total_count, 0), 2, "daily counts include every valid review");
+  assert.equal(out.daily.reduce((a, d) => a + d.negative_count, 0), 1);
   assert.equal(out.snapshot.review_total, 535);
   assert.equal(out.snapshot.average_rating, 4.3);
   assert.equal(out.snapshot.snapshot_key, "ZHAO-001:2026-10-30");
@@ -92,4 +94,23 @@ test("summarize counts outcomes and decides whether to notify", () => {
   assert.equal(out.notify, true);
   assert.match(out.text, /✗ B: 429/);
   assert.equal(summarize([{ store_id: "A", status: "OK", created: 0 }], "d").notify, false);
+});
+
+test("diff updates a stored negative review whose rating was raised above 3 stars", () => {
+  const existing = [{ record_id: "r9", review_key: "S:9", rating: 2, updated_at: 100, has_reply: true }];
+  const positives = [{ review_key: "S:9", rating: 5, updated_at: 500 }, { review_key: "S:10", rating: 5, updated_at: 500 }];
+  const out = diff([], existing, positives);
+  assert.equal(out.toUpdate.length, 1);
+  assert.equal(out.toUpdate[0].record_id, "r9");
+  assert.equal(out.toUpdate[0].fields.rating, 5);
+  assert.equal(out.toCreate.length, 0, "positives never create rows");
+});
+
+test("each stored negative carries the 25th-to-25th cycle it belongs to, for the dashboard slicer", () => {
+  const review = (id, createTime) => ({ reviewId: id, starRating: "TWO", createTime, updateTime: createTime, comment: "x" });
+  const out = normalize([{ json: { reviews: [review("a", "2026-10-26T10:00:00Z"), review("b", "2026-10-10T10:00:00Z"), review("c", "2026-10-24T22:30:00Z")], totalReviewCount: 3, averageRating: 2 } }], store, NOW);
+  const label = (id) => out.reviews.find((r) => r.google_review_id === id).cycle_label;
+  assert.equal(label("a"), "2026/10/25-2026/11/25");
+  assert.equal(label("b"), "2026/09/25-2026/10/25");
+  assert.equal(label("c"), "2026/10/25-2026/11/25", "Oct 25 00:30 Paris opens the new cycle");
 });

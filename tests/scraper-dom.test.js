@@ -8,6 +8,17 @@ import { SEL, TEXT } from "../src/scraper/selectors.js";
 const exe = findChrome();
 const skip = exe ? false : "no Chrome available";
 
+test("review controls match current English and French Maps labels", () => {
+  for (const label of ["Reviews", "Avis", "Reviews for La Taverne de Zhao", "La Taverne de Zhao - Reviews", "La Taverne de Zhao - Avis"]) {
+    assert.match(label, TEXT.reviewsTab);
+  }
+  for (const label of ["Newest", "Les plus récents", "Avis les plus récents"]) {
+    assert.match(label, TEXT.sortNewest);
+  }
+  assert.ok(!TEXT.reviewsTab.test("La Taverne de Zhao - Overview"));
+  assert.ok(!TEXT.sortNewest.test("Avis les plus pertinents"));
+});
+
 // 结构按真实页面探测结果仿制：同一 data-review-id 出现在容器和嵌套子元素上，嵌套的没有星级。
 const FIXTURE = `
 <div role="img" aria-label="4.1 stars "></div>

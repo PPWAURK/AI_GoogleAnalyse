@@ -10,9 +10,9 @@ export const SEL = {
 
 export const TEXT = {
   consentReject: /^(Reject all|Tout refuser)$/i,
-  reviewsTab: /^(Reviews|Avis)/i,
+  reviewsTab: /(?:^| - )(Reviews|Avis)(?:$|\s|\()/i,
   sortButton: /^(Sort reviews|Trier les avis)$/i,
-  sortNewest: /^(Newest|Les plus récents|Plus récents)$/i,
+  sortNewest: /^(Newest|Most recent|(?:Avis )?(?:Les plus récents|Plus récents))$/i,
   dismiss: /^(Dismiss|Ignorer|Non merci)$/i,
   more: /^(More|Plus)$/i,
   ownerReply: /Response from the owner|Réponse du propriétaire/i,

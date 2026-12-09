@@ -47,6 +47,11 @@
           "type": "checkbox"
         },
         {
+          "name": "monthly_review_target",
+          "type": "number",
+          "note": "每月评论数要求（P2 评分用），如 40 / 30 / 20"
+        },
+        {
           "name": "manager",
           "type": "person"
         },
@@ -83,6 +88,11 @@
           "type": "text"
         },
         {
+          "name": "store_name",
+          "type": "text",
+          "note": "短店名（去掉品牌前缀），用于仪表盘横轴"
+        },
+        {
           "name": "google_review_id",
           "type": "text"
         },
@@ -93,6 +103,11 @@
         {
           "name": "created_at",
           "type": "datetime"
+        },
+        {
+          "name": "cycle_label",
+          "type": "text",
+          "note": "所属统计周期（25 日到下月 25 日），如 2026/10/25-2026/11/25，仪表盘切片器用"
         },
         {
           "name": "updated_at",
@@ -118,6 +133,16 @@
           "type": "checkbox"
         },
         {
+          "name": "reply_text",
+          "type": "text",
+          "note": "商家回复正文，由 Workflow A 同步"
+        },
+        {
+          "name": "reply_updated_at",
+          "type": "datetime",
+          "note": "商家回复最后修改时间"
+        },
+        {
           "name": "source",
           "type": "single_select",
           "options": [
@@ -131,7 +156,121 @@
         },
         {
           "name": "classification",
-          "type": "multi_select"
+          "type": "multi_select",
+          "options": [
+            "SERVICE",
+            "AMBIANCE",
+            "QUALITE",
+            "HYGIENE",
+            "SECURITE_ALIMENTAIRE",
+            "INDISPONIBLE"
+          ],
+          "note": "AI 差评原因分类（每条只选一个），由 npm run classify:reviews 写入"
+        },
+        {
+          "name": "ai_reason",
+          "type": "text",
+          "note": "AI 分类依据（一句话），供店长核对"
+        },
+        {
+          "name": "SERVICE",
+          "type": "number",
+          "note": "差评原因：命中为 1，否则 0（交叉表和堆叠图对它求和）"
+        },
+        {
+          "name": "AMBIANCE",
+          "type": "number",
+          "note": "同上"
+        },
+        {
+          "name": "QUALITE",
+          "type": "number",
+          "note": "同上"
+        },
+        {
+          "name": "HYGIENE",
+          "type": "number",
+          "note": "同上"
+        },
+        {
+          "name": "SECURITE_ALIMENTAIRE",
+          "type": "number",
+          "note": "同上"
+        },
+        {
+          "name": "INDISPONIBLE",
+          "type": "number",
+          "note": "同上"
+        },
+        {
+          "name": "status",
+          "type": "single_select",
+          "options": [
+            "À traiter",
+            "Traité"
+          ],
+          "note": "店长手填；工作流不写入。为空视为待处理"
+        },
+        {
+          "name": "manager_note",
+          "type": "text",
+          "note": "店长内部备注（Note interne），工作流不写入"
+        },
+        {
+          "name": "product",
+          "type": "text",
+          "note": "涉及的菜品（Produit），店长手填"
+        },
+        {
+          "name": "reviewer_categories",
+          "type": "multi_select",
+          "options": [
+            "SERVICE",
+            "AMBIANCE",
+            "QUALITE",
+            "HYGIENE",
+            "SECURITE_ALIMENTAIRE",
+            "INDISPONIBLE"
+          ],
+          "note": "审核员认为正确的类别（最多 3 个）。填了之后工作流 E 会把它写回 classification 和 6 个 1/0 列，并把它作为案例让 AI 以后参考"
+        },
+        {
+          "name": "feedback_note",
+          "type": "text",
+          "note": "审核员说明为什么原分类不对（一句话），会和案例一起发给 AI"
+        }
+      ]
+    },
+    "Review_Daily": {
+      "key": "daily_key",
+      "fields": [
+        {
+          "name": "daily_key",
+          "type": "text",
+          "note": "${store_id}:${YYYY-MM-DD}，日期为评论创建日（Europe/Paris）"
+        },
+        {
+          "name": "store_id",
+          "type": "text"
+        },
+        {
+          "name": "review_date",
+          "type": "date",
+          "note": "评论创建日，巴黎时间 00:00"
+        },
+        {
+          "name": "total_count",
+          "type": "number",
+          "note": "当天新增评论总数（含好评）"
+        },
+        {
+          "name": "negative_count",
+          "type": "number",
+          "note": "当天 3 星及以下评论数"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime"
         }
       ]
     },
@@ -265,6 +404,112 @@
         }
       ]
     },
+    "Store_Scorecard": {
+      "key": "score_key",
+      "fields": [
+        {
+          "name": "score_key",
+          "type": "text",
+          "note": "${store_id}:${YYYY-MM}，月份以统计周期起始月命名"
+        },
+        {
+          "name": "store_id",
+          "type": "text"
+        },
+        {
+          "name": "store_name",
+          "type": "text",
+          "note": "去掉品牌前缀的店名，用于仪表盘横轴"
+        },
+        {
+          "name": "month",
+          "type": "text"
+        },
+        {
+          "name": "cycle_label",
+          "type": "text",
+          "note": "统计周期日期范围，如 2026/10/25-2026/11/25，仪表盘切片器选周期用"
+        },
+        {
+          "name": "review_target",
+          "type": "number",
+          "note": "来自 Stores.monthly_review_target"
+        },
+        {
+          "name": "new_reviews",
+          "type": "number",
+          "note": "周期内按创建日期新增评论数"
+        },
+        {
+          "name": "negative_count",
+          "type": "number",
+          "note": "3 星及以下"
+        },
+        {
+          "name": "completion_rate",
+          "type": "number",
+          "note": "完成率 = new_reviews / review_target，小数，1 = 100%；无要求时为空"
+        },
+        {
+          "name": "completion_met",
+          "type": "number",
+          "note": "完成率 ≥100% 时才有值，仪表盘堆叠条形图用（绿）"
+        },
+        {
+          "name": "completion_mid",
+          "type": "number",
+          "note": "完成率 60%–99% 时才有值（黄）"
+        },
+        {
+          "name": "completion_low",
+          "type": "number",
+          "note": "完成率 <60% 时才有值（红）"
+        },
+        {
+          "name": "negative_rate",
+          "type": "number",
+          "note": "小数，0.06 = 6%；无评论时为空"
+        },
+        {
+          "name": "review_penalty",
+          "type": "number",
+          "note": "差评扣分：0 / <5% -1 / 5%-15% -3 / ≥15% -5"
+        },
+        {
+          "name": "target_bonus",
+          "type": "number",
+          "note": "评论达标且 0 差评 +2"
+        },
+        {
+          "name": "google_score",
+          "type": "number",
+          "note": "review_penalty + target_bonus"
+        },
+        {
+          "name": "case_count",
+          "type": "number",
+          "note": "案例提交数，店长/总部手填，工作流不写入"
+        },
+        {
+          "name": "case_score",
+          "type": "formula",
+          "note": "MIN(3, case_count*0.5)，且 case_count<2 时再 -1；规则以公司制度为准"
+        },
+        {
+          "name": "total_score",
+          "type": "formula",
+          "note": "google_score + case_score"
+        },
+        {
+          "name": "score_note",
+          "type": "text"
+        },
+        {
+          "name": "computed_at",
+          "type": "datetime"
+        }
+      ]
+    },
     "AI_Reports": {
       "key": "report_key",
       "fields": [
@@ -277,8 +522,28 @@
           "type": "text"
         },
         {
+          "name": "store_name",
+          "type": "text",
+          "note": "去掉品牌前缀的店名，看板卡片标题用"
+        },
+        {
+          "name": "recap",
+          "type": "text",
+          "note": "看板卡片短摘要：状态灯、评论/差评数、主要问题、首条建议，由代码生成"
+        },
+        {
+          "name": "negative_reviews",
+          "type": "text",
+          "note": "本月每条差评：日期、星级、分类、AI 总结和原文，由代码生成"
+        },
+        {
           "name": "month",
           "type": "text"
+        },
+        {
+          "name": "cycle_label",
+          "type": "text",
+          "note": "统计周期日期范围，如 2026/10/25-2026/11/25，仪表盘切片器用"
         },
         {
           "name": "summary",

@@ -1,9 +1,9 @@
 {
-  "name": "ZHAO Reviews | C. Monthly KPI Aggregator",
+  "name": "ZHAO Reviews | C. Monthly KPI & Scorecard",
   "nodes": [
     {
-      "id": "ff381a87-9e4a-4b91-8d40-c3157bb97daa",
-      "name": "Monthly 1st 06:00 Paris",
+      "id": "8450e1fc-665c-46af-ac1d-7110b45eb08e",
+      "name": "Monthly 26th 06:00 Paris",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "parameters": {
@@ -11,7 +11,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 6 1 * *"
+              "expression": "0 6 26 * *"
             }
           ]
         }
@@ -22,7 +22,27 @@
       ]
     },
     {
-      "id": "669e4e86-f1ef-400c-930b-0eda75420901",
+      "id": "6f411306-ff67-42f4-9451-6e15e6245820",
+      "name": "Daily 05:00 Paris",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 5 * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        480
+      ]
+    },
+    {
+      "id": "4e043c6d-f2ff-488e-8aeb-3aaa028f3397",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -30,43 +50,55 @@
         "assignments": {
           "assignments": [
             {
-              "id": "a62c967a-84e3-49aa-a284-d4eb71610517",
+              "id": "3228d589-78c9-4a81-96d4-040b08dec233",
               "name": "larkApiBase",
               "value": "https://open.larksuite.com",
               "type": "string"
             },
             {
-              "id": "29d11f31-c034-4d43-acc7-7174665e58c1",
-              "name": "larkAppToken",
-              "value": "REPLACE_WITH_BASE_APP_TOKEN",
-              "type": "string"
-            },
-            {
-              "id": "8e3c1324-de9f-4884-b12c-cdcf7aab6617",
+              "id": "a1c80910-f6f6-42de-a1e4-ffe3fe650379",
               "name": "storesTableId",
-              "value": "REPLACE_WITH_STORES_TABLE_ID",
+              "value": "stores",
               "type": "string"
             },
             {
-              "id": "429fcae4-23aa-4ed9-bf1e-badfe0614ccb",
+              "id": "9bbd81b7-8e86-4814-9e7e-cbc1685a8061",
               "name": "snapshotsTableId",
-              "value": "REPLACE_WITH_SNAPSHOTS_TABLE_ID",
+              "value": "snapshots",
               "type": "string"
             },
             {
-              "id": "4d5d3ce9-0303-493f-8391-4a44c8bb4eb0",
+              "id": "482bef4a-2c17-4844-8971-ecb4b6dd4515",
+              "name": "dailyTableId",
+              "value": "review_daily",
+              "type": "string"
+            },
+            {
+              "id": "38cc7d00-2dfc-4fdd-bfb1-597816d8531c",
               "name": "reviewsTableId",
-              "value": "REPLACE_WITH_REVIEW_RECORDS_TABLE_ID",
+              "value": "review_records",
               "type": "string"
             },
             {
-              "id": "3943ef56-20fa-4285-99dd-c552e75b750a",
+              "id": "6484b942-c0d1-475e-9cae-c73f3b1c6403",
               "name": "metricsTableId",
-              "value": "REPLACE_WITH_MONTHLY_METRICS_TABLE_ID",
+              "value": "monthly_metrics",
               "type": "string"
             },
             {
-              "id": "45a877b9-d936-431c-aced-1e20409d224e",
+              "id": "adeca402-0faf-4604-a218-693fbbeb357a",
+              "name": "scorecardTableId",
+              "value": "store_scorecard",
+              "type": "string"
+            },
+            {
+              "id": "8b01dd1f-a57a-4114-8028-9677ffce12cc",
+              "name": "cutoffDay",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "18d294a4-15a4-43f2-b5f3-302a9bd67945",
               "name": "targetMonth",
               "value": "",
               "type": "string"
@@ -81,13 +113,13 @@
       ]
     },
     {
-      "id": "8d29e889-d3e3-43bc-8e9f-167b3f11f3dc",
+      "id": "d7c82216-579c-46b1-9a50-057557544b9b",
       "name": "Resolve Month",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst month = cfg.targetMonth ? assertMonth(cfg.targetMonth) : previousMonth(parisMonthString(Date.now()));\nconst prev = previousMonth(month);\nconst { startMs: snapStartMs } = parisMonthRange(prev);\nconst { startMs: revStartMs, endMs } = parisMonthRange(month);\nreturn [{ json: { month, prev, snapStartMs: String(snapStartMs), snapEndMs: String(endMs), revStartMs: String(revStartMs), revEndMs: String(endMs) } }];\n"
+        "jsCode": "// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nconst MAX_CUTOFF_DAY = 27; // 留出 +1 天余量，保证每个月都存在该日期\n\n/**\n * 统计周期的 Paris 时区 [startMs, endMs) 区间。\n * cutoffDay = 0：自然月；cutoffDay = 25：\"2026-10\" 表示 10 月 25 日 00:00 到 11 月 25 日 00:00。\n * 周期以起始月份命名。\n */\nfunction cycleRange(month, cutoffDay = 0) {\n  if (!Number.isInteger(cutoffDay) || cutoffDay < 0 || cutoffDay > MAX_CUTOFF_DAY) {\n    throw new Error(`Invalid cutoffDay \"${cutoffDay}\", expected an integer 0-${MAX_CUTOFF_DAY}`);\n  }\n  if (cutoffDay === 0) return parisMonthRange(month);\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, cutoffDay), endMs: parisLocalToUtcMs(ny, nm, cutoffDay) };\n}\n\n/** 项目统计周期：每月 25 日 00:00 到下月 25 日 00:00（Paris），以起始月命名。 */\nconst CYCLE_CUTOFF_DAY = 25;\n\n/** 某个时刻属于哪个统计周期（以周期起始月命名）。cutoffDay = 0 时就是自然月。 */\nfunction cycleMonthOf(input, cutoffDay = 0) {\n  const date = input instanceof Date ? input : new Date(input);\n  const month = parisMonthString(date);\n  return cutoffDay > 0 && parisDayInfo(date).day < cutoffDay ? previousMonth(month) : month;\n}\n\n/** 刚结束的那个统计周期（以起始月命名）。 */\nfunction lastCompletedCycle(nowMs, cutoffDay = 0) {\n  return previousMonth(cycleMonthOf(nowMs, cutoffDay));\n}\n\nconst pad2 = (n) => String(n).padStart(2, \"0\");\n\n/** 统计周期的可读标签，例如 2026/10/25-2026/11/25；自然月为 2026/10/01-2026/10/31。 */\nfunction cycleLabel(month, cutoffDay = 0) {\n  const [y, m] = month.split(\"-\").map(Number);\n  if (cutoffDay === 0) return `${y}/${pad2(m)}/01-${y}/${pad2(m)}/${pad2(daysInMonth(month))}`;\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return `${y}/${pad2(m)}/${pad2(cutoffDay)}-${ny}/${pad2(nm)}/${pad2(cutoffDay)}`;\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst cutoffDay = Number(cfg.cutoffDay ?? 0);\nconst daily = $('Daily 05:00 Paris').isExecuted; // 每日运行算进行中的周期，每月运行算刚结束的周期\nconst month = cfg.targetMonth ? assertMonth(cfg.targetMonth) : daily ? cycleMonthOf(Date.now(), cutoffDay) : lastCompletedCycle(Date.now(), cutoffDay);\nconst prev = previousMonth(month);\nconst snapCut = cutoffDay === 0 ? 0 : cutoffDay + 1;\nconst { startMs: snapStartMs } = cycleRange(prev, snapCut);\nconst { endMs: snapEndMs } = cycleRange(month, snapCut);\nconst { startMs: revStartMs, endMs: revEndMs } = cycleRange(month, cutoffDay);\nreturn [{ json: { daily, month, prev, cutoffDay, snapStartMs: String(snapStartMs), snapEndMs: String(snapEndMs), revStartMs: String(revStartMs), revEndMs: String(revEndMs) } }];\n"
       },
       "position": [
         440,
@@ -95,7 +127,7 @@
       ]
     },
     {
-      "id": "c9100ce6-5470-4f45-9ce6-18b60e6f54b3",
+      "id": "4d583790-a415-47e8-853e-f19cdb8b34cb",
       "name": "Lark Token",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -116,29 +148,31 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "4a735a90-9430-4f55-bde6-9adc06667584",
+      "id": "e469f663-3f8a-48b9-b697-23a0f3a446dd",
       "name": "Read Stores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Config').first().json.larkApiBase }}/open-apis/bitable/v1/apps/{{ $('Config').first().json.larkAppToken }}/tables/{{ $('Config').first().json.storesTableId }}/records/search",
+        "url": "={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.storesTableId }}/records/search",
         "options": {
           "pagination": {
-            "paginationMode": "updateAParameterInEachRequest",
-            "parameters": {
-              "parameters": [
-                {
-                  "type": "qs",
-                  "name": "page_token",
-                  "value": "={{ $response.body.data.page_token }}"
-                }
-              ]
-            },
-            "paginationCompleteWhen": "other",
-            "completeExpression": "={{ !$response.body.data.has_more }}",
-            "limitPagesFetched": true,
-            "maxRequests": 50
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "paginationCompleteWhen": "other",
+              "limitPagesFetched": true,
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page_token",
+                    "value": "={{ $response.body.data.page_token }}"
+                  }
+                ]
+              },
+              "completeExpression": "={{ !$response.body.data.has_more }}",
+              "maxRequests": 50
+            }
           }
         },
         "sendHeaders": true,
@@ -146,7 +180,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $('Lark Token').first().json.tenant_access_token }}"
+              "value": "=Bearer {{ $env.REVIEWS_PIPELINE_TOKEN }}"
             }
           ]
         },
@@ -161,7 +195,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"is_active\",\"operator\":\"is\",\"value\":[\"true\"]}]},\"field_names\":[\"store_id\",\"store_name\",\"collection_mode\",\"is_active\",\"region\"]}) }}"
+        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"is_active\",\"operator\":\"is\",\"value\":[\"true\"]}]},\"field_names\":[\"store_id\",\"store_name\",\"collection_mode\",\"is_active\",\"region\",\"monthly_review_target\"]}) }}"
       },
       "position": [
         880,
@@ -172,7 +206,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "4c25f2fb-f370-4352-92e4-9f1aab0893ee",
+      "id": "79672b27-2ec7-43c4-b6a0-627342dd325f",
       "name": "Collect Stores",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -186,29 +220,31 @@
       ]
     },
     {
-      "id": "c81a3463-f40f-4459-97d1-27c4944a72cb",
+      "id": "ef822972-e137-45d3-9cf6-f98289d4ecb2",
       "name": "Read Snapshots",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Config').first().json.larkApiBase }}/open-apis/bitable/v1/apps/{{ $('Config').first().json.larkAppToken }}/tables/{{ $('Config').first().json.snapshotsTableId }}/records/search",
+        "url": "={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.snapshotsTableId }}/records/search",
         "options": {
           "pagination": {
-            "paginationMode": "updateAParameterInEachRequest",
-            "parameters": {
-              "parameters": [
-                {
-                  "type": "qs",
-                  "name": "page_token",
-                  "value": "={{ $response.body.data.page_token }}"
-                }
-              ]
-            },
-            "paginationCompleteWhen": "other",
-            "completeExpression": "={{ !$response.body.data.has_more }}",
-            "limitPagesFetched": true,
-            "maxRequests": 50
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "paginationCompleteWhen": "other",
+              "limitPagesFetched": true,
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page_token",
+                    "value": "={{ $response.body.data.page_token }}"
+                  }
+                ]
+              },
+              "completeExpression": "={{ !$response.body.data.has_more }}",
+              "maxRequests": 50
+            }
           }
         },
         "sendHeaders": true,
@@ -216,7 +252,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $('Lark Token').first().json.tenant_access_token }}"
+              "value": "=Bearer {{ $env.REVIEWS_PIPELINE_TOKEN }}"
             }
           ]
         },
@@ -231,7 +267,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"observed_date\",\"operator\":\"isGreaterEqual\",\"value\":[\"ExactDate\",String($('Resolve Month').first().json.snapStartMs)]},{\"field_name\":\"observed_date\",\"operator\":\"isLess\",\"value\":[\"ExactDate\",String($('Resolve Month').first().json.snapEndMs)]}]},\"field_names\":[\"snapshot_key\",\"store_id\",\"observed_date\",\"review_total\",\"average_rating\",\"source\",\"capture_status\"]}) }}"
+        "jsonBody": "={{ JSON.stringify({\"field_names\":[\"snapshot_key\",\"store_id\",\"observed_date\",\"review_total\",\"average_rating\",\"source\",\"capture_status\"]}) }}"
       },
       "position": [
         1320,
@@ -242,7 +278,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "195dbe89-66c1-4a3d-8a86-fa66d0478b8e",
+      "id": "d51ace64-6c78-4ce3-91c2-fcc4ba3fbad7",
       "name": "Collect Snapshots",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -256,29 +292,31 @@
       ]
     },
     {
-      "id": "ac822ba7-3e53-486e-b045-449a04204b34",
-      "name": "Read Reviews In Month",
+      "id": "e4722d9e-0302-4b18-929f-a56526109c8c",
+      "name": "Read Daily Counts In Cycle",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Config').first().json.larkApiBase }}/open-apis/bitable/v1/apps/{{ $('Config').first().json.larkAppToken }}/tables/{{ $('Config').first().json.reviewsTableId }}/records/search",
+        "url": "={{ $env.ZHAO_API_URL }}/google-reviews/pipeline/tables/{{ $('Config').first().json.dailyTableId }}/records/search",
         "options": {
           "pagination": {
-            "paginationMode": "updateAParameterInEachRequest",
-            "parameters": {
-              "parameters": [
-                {
-                  "type": "qs",
-                  "name": "page_token",
-                  "value": "={{ $response.body.data.page_token }}"
-                }
-              ]
-            },
-            "paginationCompleteWhen": "other",
-            "completeExpression": "={{ !$response.body.data.has_more }}",
-            "limitPagesFetched": true,
-            "maxRequests": 50
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "paginationCompleteWhen": "other",
+              "limitPagesFetched": true,
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "page_token",
+                    "value": "={{ $response.body.data.page_token }}"
+                  }
+                ]
+              },
+              "completeExpression": "={{ !$response.body.data.has_more }}",
+              "maxRequests": 50
+            }
           }
         },
         "sendHeaders": true,
@@ -286,7 +324,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $('Lark Token').first().json.tenant_access_token }}"
+              "value": "=Bearer {{ $env.REVIEWS_PIPELINE_TOKEN }}"
             }
           ]
         },
@@ -301,7 +339,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\"filter\":{\"conjunction\":\"and\",\"conditions\":[{\"field_name\":\"created_at\",\"operator\":\"isGreaterEqual\",\"value\":[\"ExactDate\",String($('Resolve Month').first().json.revStartMs)]},{\"field_name\":\"created_at\",\"operator\":\"isLess\",\"value\":[\"ExactDate\",String($('Resolve Month').first().json.revEndMs)]}]},\"field_names\":[\"store_id\",\"created_at\"]}) }}"
+        "jsonBody": "={{ JSON.stringify({\"field_names\":[\"store_id\",\"review_date\",\"total_count\",\"negative_count\"]}) }}"
       },
       "position": [
         1760,
@@ -312,13 +350,13 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "c3e29fad-c8bd-4d14-8d5d-45850ba8a95b",
+      "id": "5e7f79c9-0bd5-4e51-b4e1-1108a7cff49a",
       "name": "Compute Metrics",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- src/nodes/compute-monthly-metrics.js ----\nconst MONTH_END_TOLERANCE_DAYS = 3;\n\nfunction latestSnapshotInMonth(snapshots, month) {\n  const { startMs, endMs } = parisMonthRange(month);\n  const inMonth = snapshots.filter((s) => s.observed_date >= startMs && s.observed_date < endMs && s.capture_status !== \"MISSING\");\n  if (inMonth.length === 0) return null;\n  return inMonth.reduce((a, b) => (b.observed_date > a.observed_date ? b : a));\n}\n\nfunction isStrictMonthEnd(snapshot, month) {\n  const day = Number(parisDateString(snapshot.observed_date).slice(8, 10));\n  return day > daysInMonth(month) - MONTH_END_TOLERANCE_DAYS;\n}\n\nfunction round(n, digits) {\n  return n === null ? null : Number(n.toFixed(digits));\n}\n\n/** 单店单月 KPI。 */\nfunction computeStoreMetrics(store, snapshots, newReviewsByDate, month, nowMs) {\n  const prevMonth = previousMonth(month);\n  const own = snapshots.filter((s) => s.store_id === store.store_id);\n  const end = latestSnapshotInMonth(own, month);\n  const start = latestSnapshotInMonth(own, prevMonth);\n  const notes = [];\n\n  const start_total = start ? Number(start.review_total) : null;\n  const end_total = end ? Number(end.review_total) : null;\n  const net_growth = start_total !== null && end_total !== null ? end_total - start_total : null;\n  const growth_rate = net_growth !== null && start_total > 0 ? round(net_growth / start_total, 4) : null;\n  const avg_rating_end = end && end.average_rating !== null && end.average_rating !== undefined ? Number(end.average_rating) : null;\n  const avg_rating_start = start && start.average_rating !== null && start.average_rating !== undefined ? Number(start.average_rating) : null;\n  const rating_delta = avg_rating_end !== null && avg_rating_start !== null ? round(avg_rating_end - avg_rating_start, 2) : null;\n\n  let data_quality;\n  if (!end) {\n    data_quality = \"MISSING\";\n    notes.push(\"本月无有效快照\");\n  } else if (end.source === \"MANUAL\") {\n    data_quality = \"MANUAL\";\n  } else if (!start) {\n    data_quality = \"PARTIAL\";\n    notes.push(\"缺少上月末快照，无法计算净增长\");\n  } else {\n    data_quality = \"COMPLETE\";\n  }\n  if (end && !isStrictMonthEnd(end, month)) notes.push(`非严格月末：本月快照日期 ${parisDateString(end.observed_date)}`);\n  if (start && !isStrictMonthEnd(start, prevMonth)) notes.push(`非严格月末：上月快照日期 ${parisDateString(start.observed_date)}`);\n  if (net_growth !== null && net_growth < 0) notes.push(`累计数下降 ${net_growth}（评论被删除/隐藏或数据校正）`);\n  if (net_growth !== null && newReviewsByDate !== null && newReviewsByDate !== net_growth) {\n    notes.push(`净增长 ${net_growth} 与按创建日期新增 ${newReviewsByDate} 不一致`);\n  }\n  if (store.collection_mode === \"SCRAPER\" && newReviewsByDate !== null) {\n    notes.push(\"按创建日期新增由页面相对时间推算，仅为近似值，且样本可能不完整\");\n  }\n  if (end && end.capture_status === \"NEED_REVIEW\") notes.push(\"本月快照待总部核对\");\n\n  return {\n    month_key: `${store.store_id}:${month}`,\n    store_id: store.store_id,\n    month,\n    start_total,\n    end_total,\n    net_growth,\n    new_reviews_by_date: newReviewsByDate,\n    growth_rate,\n    avg_rating_end,\n    rating_delta,\n    data_quality,\n    anomaly_note: notes.join(\"；\"),\n    start_snapshot_date: start ? start.observed_date : null,\n    end_snapshot_date: end ? end.observed_date : null,\n    computed_at: nowMs,\n  };\n}\n\n/** 统计每店在该月（Paris 时区）按 created_at 的新增评论数。 */\nfunction countNewReviewsByStore(reviews, month) {\n  const { startMs, endMs } = parisMonthRange(month);\n  const counts = new Map();\n  for (const r of reviews) {\n    const ms = Number(r.created_at);\n    if (ms >= startMs && ms < endMs) counts.set(r.store_id, (counts.get(r.store_id) ?? 0) + 1);\n  }\n  return counts;\n}\n\n/**\n * storePages / snapshotPages / reviewPages：Lark search 分页输出。\n * 返回 Monthly_Metrics 行数组，并附带覆盖率汇总。\n */\nfunction run(storePages, snapshotPages, reviewPages, month, nowMs = Date.now()) {\n  const stores = collectLarkRecords(storePages).filter((s) => s.store_id && s.is_active !== false);\n  const snapshots = collectLarkRecords(snapshotPages).map((s) => ({ ...s, observed_date: Number(s.observed_date) }));\n  const reviews = collectLarkRecords(reviewPages);\n  const counts = countNewReviewsByStore(reviews, month);\n\n  const rows = stores.map((store) => {\n    const hasDetail = store.collection_mode === \"GBP_API\" || store.collection_mode === \"SCRAPER\";\n    const byDate = hasDetail ? (counts.get(store.store_id) ?? 0) : null;\n    return computeStoreMetrics(store, snapshots, byDate, month, nowMs);\n  });\n  const covered = rows.filter((r) => r.data_quality !== \"MISSING\").length;\n  return {\n    month,\n    rows,\n    summary: {\n      stores: rows.length,\n      covered,\n      coverage: rows.length ? round(covered / rows.length, 4) : null,\n      total_end: rows.reduce((a, r) => a + (r.end_total ?? 0), 0),\n      total_net_growth: rows.reduce((a, r) => a + (r.net_growth ?? 0), 0),\n      missing: rows.filter((r) => r.data_quality === \"MISSING\").map((r) => r.store_id),\n    },\n  };\n}\n\n// ---- n8n 节点入口 ----\nconst month = $('Resolve Month').first().json.month;\nconst storePages = $('Collect Stores').first().json.pages;\nconst snapshotPages = $('Collect Snapshots').first().json.pages;\nreturn [{ json: run(storePages, snapshotPages, $input.all(), month, Date.now()) }];\n"
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  return createRecordsClient(`${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`, token, http);\n}\n\n/**\n * ZHAO's family 后端的评论数据接口（/api/google-reviews/pipeline），与 Lark Bitable 记录接口同形；\n * tableId 用表名（stores、review_records…）。apiBase 形如 https://api.zhaosfamily.com/api。\n */\nfunction createZhaoClient({ apiBase, token, http }) {\n  if (!apiBase || !token) throw new Error(\"ZHAO_API_URL / REVIEWS_PIPELINE_TOKEN 未配置（n8n 环境变量）\");\n  return createRecordsClient(`${String(apiBase).replace(/\\/+$/, \"\")}/google-reviews/pipeline/tables`, token, http);\n}\n\nfunction createRecordsClient(base, token, http) {\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = conditions.length > 0 ? { filter: { conjunction: \"and\", conditions } } : {};\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    /** clear：更新时，这些字段若新值为空就显式清空（Lark 的 null 会清空数字字段），避免旧值残留；新建时不发送。 */\n    async upsertByKey(tableId, keyField, fields, { clear = [] } = {}) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        const cleared = Object.fromEntries(clear.filter((name) => fields[name] === undefined || fields[name] === null).map((name) => [name, null]));\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields: { ...fields, ...cleared } }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- src/lib/reassign.js ----\nconst NEGATIVE_MAX_RATING = 3;\n\n/**\n * 审核员手改过门店的评论：review_key 前缀是 Google 收集时的门店，store_id 是现在归属的门店。\n * Review_Daily 按收集时的门店计数，所以要把这些评论从原门店减掉、加到现门店，得分才跟着人工归属走。\n */\nfunction reassignmentAdjustments(reviews) {\n  const adjust = {};\n  const add = (storeId, total, negative) => {\n    const current = adjust[storeId] ?? { total: 0, negative: 0 };\n    adjust[storeId] = { total: current.total + total, negative: current.negative + negative };\n  };\n  for (const review of reviews) {\n    const origin = typeof review.review_key === \"string\" ? review.review_key.split(\":\")[0] : \"\";\n    if (!origin || !review.store_id || origin === review.store_id) continue;\n    const negative = Number(review.rating) <= NEGATIVE_MAX_RATING ? 1 : 0;\n    add(origin, -1, -negative);\n    add(review.store_id, 1, negative);\n  }\n  return adjust;\n}\n\n// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nconst MAX_CUTOFF_DAY = 27; // 留出 +1 天余量，保证每个月都存在该日期\n\n/**\n * 统计周期的 Paris 时区 [startMs, endMs) 区间。\n * cutoffDay = 0：自然月；cutoffDay = 25：\"2026-10\" 表示 10 月 25 日 00:00 到 11 月 25 日 00:00。\n * 周期以起始月份命名。\n */\nfunction cycleRange(month, cutoffDay = 0) {\n  if (!Number.isInteger(cutoffDay) || cutoffDay < 0 || cutoffDay > MAX_CUTOFF_DAY) {\n    throw new Error(`Invalid cutoffDay \"${cutoffDay}\", expected an integer 0-${MAX_CUTOFF_DAY}`);\n  }\n  if (cutoffDay === 0) return parisMonthRange(month);\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, cutoffDay), endMs: parisLocalToUtcMs(ny, nm, cutoffDay) };\n}\n\n/** 项目统计周期：每月 25 日 00:00 到下月 25 日 00:00（Paris），以起始月命名。 */\nconst CYCLE_CUTOFF_DAY = 25;\n\n/** 某个时刻属于哪个统计周期（以周期起始月命名）。cutoffDay = 0 时就是自然月。 */\nfunction cycleMonthOf(input, cutoffDay = 0) {\n  const date = input instanceof Date ? input : new Date(input);\n  const month = parisMonthString(date);\n  return cutoffDay > 0 && parisDayInfo(date).day < cutoffDay ? previousMonth(month) : month;\n}\n\n/** 刚结束的那个统计周期（以起始月命名）。 */\nfunction lastCompletedCycle(nowMs, cutoffDay = 0) {\n  return previousMonth(cycleMonthOf(nowMs, cutoffDay));\n}\n\nconst pad2 = (n) => String(n).padStart(2, \"0\");\n\n/** 统计周期的可读标签，例如 2026/10/25-2026/11/25；自然月为 2026/10/01-2026/10/31。 */\nfunction cycleLabel(month, cutoffDay = 0) {\n  const [y, m] = month.split(\"-\").map(Number);\n  if (cutoffDay === 0) return `${y}/${pad2(m)}/01-${y}/${pad2(m)}/${pad2(daysInMonth(month))}`;\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return `${y}/${pad2(m)}/${pad2(cutoffDay)}-${ny}/${pad2(nm)}/${pad2(cutoffDay)}`;\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- src/nodes/compute-monthly-metrics.js ----\nconst MONTH_END_TOLERANCE_MS = 3 * 86400000 + 2 * 3600000; // 3 天，加 2 小时容纳夏令时切换\n\n/**\n * 快照归属区间。自然月为 [月初, 下月初)；\n * 按截止日统计时，快照时间戳是实际采集时刻（如 25 日 03:30），\n * 截止日当天的快照应算作该周期的期末，故区间为 [截止日次日 00:00, 下周期截止日次日 00:00)。\n */\nfunction snapshotRange(month, cutoffDay) {\n  return cycleRange(month, cutoffDay === 0 ? 0 : cutoffDay + 1);\n}\n\nfunction latestSnapshotInCycle(snapshots, month, cutoffDay) {\n  const { startMs, endMs } = snapshotRange(month, cutoffDay);\n  const inCycle = snapshots.filter((s) => s.observed_date >= startMs && s.observed_date < endMs && s.capture_status !== \"MISSING\");\n  if (inCycle.length === 0) return null;\n  return inCycle.reduce((a, b) => (b.observed_date > a.observed_date ? b : a));\n}\n\nfunction isStrictCycleEnd(snapshot, month, cutoffDay) {\n  const { endMs } = snapshotRange(month, cutoffDay);\n  return snapshot.observed_date >= endMs - MONTH_END_TOLERANCE_MS;\n}\n\nfunction round(n, digits) {\n  return n === null ? null : Number(n.toFixed(digits));\n}\n\n/** 单店单月 KPI。 */\nfunction computeStoreMetrics(store, snapshots, newReviewsByDate, month, nowMs, cutoffDay = 0) {\n  const prevMonth = previousMonth(month);\n  const own = snapshots.filter((s) => s.store_id === store.store_id);\n  const end = latestSnapshotInCycle(own, month, cutoffDay);\n  const start = latestSnapshotInCycle(own, prevMonth, cutoffDay);\n  const notes = [];\n\n  const start_total = start ? Number(start.review_total) : null;\n  const end_total = end ? Number(end.review_total) : null;\n  const net_growth = start_total !== null && end_total !== null ? end_total - start_total : null;\n  const growth_rate = net_growth !== null && start_total > 0 ? round(net_growth / start_total, 4) : null;\n  const avg_rating_end = end && end.average_rating !== null && end.average_rating !== undefined ? Number(end.average_rating) : null;\n  const avg_rating_start = start && start.average_rating !== null && start.average_rating !== undefined ? Number(start.average_rating) : null;\n  const rating_delta = avg_rating_end !== null && avg_rating_start !== null ? round(avg_rating_end - avg_rating_start, 2) : null;\n\n  let data_quality;\n  if (!end) {\n    data_quality = \"MISSING\";\n    notes.push(\"本月无有效快照\");\n  } else if (end.source === \"MANUAL\") {\n    data_quality = \"MANUAL\";\n  } else if (!start) {\n    data_quality = \"PARTIAL\";\n    notes.push(\"缺少上月末快照，无法计算净增长\");\n  } else {\n    data_quality = \"COMPLETE\";\n  }\n  if (end && !isStrictCycleEnd(end, month, cutoffDay)) notes.push(`非严格月末：本月快照日期 ${parisDateString(end.observed_date)}`);\n  if (start && !isStrictCycleEnd(start, prevMonth, cutoffDay)) notes.push(`非严格月末：上月快照日期 ${parisDateString(start.observed_date)}`);\n  if (net_growth !== null && net_growth < 0) notes.push(`累计数下降 ${net_growth}（评论被删除/隐藏或数据校正）`);\n  if (net_growth !== null && newReviewsByDate !== null && newReviewsByDate !== net_growth) {\n    notes.push(`净增长 ${net_growth} 与按创建日期新增 ${newReviewsByDate} 不一致`);\n  }\n  if (store.collection_mode === \"SCRAPER\" && newReviewsByDate !== null) {\n    notes.push(\"按创建日期新增由页面相对时间推算，仅为近似值，且样本可能不完整\");\n  }\n  if (end && end.capture_status === \"NEED_REVIEW\") notes.push(\"本月快照待总部核对\");\n\n  return {\n    month_key: `${store.store_id}:${month}`,\n    store_id: store.store_id,\n    month,\n    start_total,\n    end_total,\n    net_growth,\n    new_reviews_by_date: newReviewsByDate,\n    growth_rate,\n    avg_rating_end,\n    rating_delta,\n    data_quality,\n    anomaly_note: notes.join(\"；\"),\n    start_snapshot_date: start ? start.observed_date : null,\n    end_snapshot_date: end ? end.observed_date : null,\n    computed_at: nowMs,\n  };\n}\n\n/** 把 Review_Daily 的每日计数按门店累加：周期（Paris 时区）内每天的总评论数。 */\nfunction countNewReviewsByStore(dailyRows, month, cutoffDay = 0) {\n  const { startMs, endMs } = cycleRange(month, cutoffDay);\n  const counts = new Map();\n  for (const d of dailyRows) {\n    const ms = Number(d.review_date);\n    if (ms >= startMs && ms < endMs) counts.set(d.store_id, (counts.get(d.store_id) ?? 0) + Number(d.total_count));\n  }\n  return counts;\n}\n\n/** 已拍平的记录 → Monthly_Metrics 行。工作流与回填脚本共用。 */\nfunction computeMonthRows(stores, snapshots, dailyRows, month, nowMs, cutoffDay = 0, reassigned = []) {\n  const counts = countNewReviewsByStore(dailyRows, month, cutoffDay);\n  const adjustments = reassignmentAdjustments(reassigned);\n  return stores.map((store) => {\n    const hasDetail = store.collection_mode === \"GBP_API\" || store.collection_mode === \"SCRAPER\";\n    const byDate = hasDetail ? (counts.get(store.store_id) ?? 0) : null;\n    const row = computeStoreMetrics(store, snapshots, byDate, month, nowMs, cutoffDay);\n    const moved = hasDetail ? (adjustments[store.store_id]?.total ?? 0) : 0;\n    if (moved === 0) return row;\n    // 谷歌自己的累计数和净增长不动，只修正「按创建日期新增」：审核员把评论改归属到别的门店\n    const note = `含人工改归属 ${moved > 0 ? \"+\" : \"\"}${moved} 条`;\n    return { ...row, new_reviews_by_date: byDate + moved, anomaly_note: [row.anomaly_note, note].filter(Boolean).join(\"；\") };\n  });\n}\n\n/** 从 firstMonth 到 lastMonth（含）的月份列表，如 2026-01 … 2026-10。 */\nfunction monthsBetween(firstMonth, lastMonth) {\n  const months = [];\n  for (let m = firstMonth; m <= lastMonth; m = nextMonth(m)) months.push(m);\n  return months;\n}\n\n/**\n * storePages / snapshotPages / dailyPages：Lark search 分页输出（dailyPages 为 Review_Daily）。\n * 返回 Monthly_Metrics 行数组，并附带覆盖率汇总。\n */\nfunction run(storePages, snapshotPages, dailyPages, month, nowMs = Date.now(), cutoffDay = 0, reassigned = []) {\n  const stores = collectLarkRecords(storePages).filter((s) => s.store_id && s.is_active === true); // Lark 不返回未勾选的复选框\n  const snapshots = collectLarkRecords(snapshotPages).map((s) => ({ ...s, observed_date: Number(s.observed_date) }));\n  const dailyRows = collectLarkRecords(dailyPages);\n  const rows = computeMonthRows(stores, snapshots, dailyRows, month, nowMs, cutoffDay, reassigned);\n  const covered = rows.filter((r) => r.data_quality !== \"MISSING\").length;\n  return {\n    month,\n    rows,\n    summary: {\n      stores: rows.length,\n      covered,\n      coverage: rows.length ? round(covered / rows.length, 4) : null,\n      total_end: rows.reduce((a, r) => a + (r.end_total ?? 0), 0),\n      total_net_growth: rows.reduce((a, r) => a + (r.net_growth ?? 0), 0),\n      missing: rows.filter((r) => r.data_quality === \"MISSING\").map((r) => r.store_id),\n    },\n  };\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createZhaoClient({ apiBase: $env.ZHAO_API_URL, token: $env.REVIEWS_PIPELINE_TOKEN, http });\nconst { month, cutoffDay } = $('Resolve Month').first().json;\nconst storePages = $('Collect Stores').first().json.pages;\nconst snapshotPages = $('Collect Snapshots').first().json.pages;\nconst { startMs, endMs } = cycleRange(month, cutoffDay);\n// 审核员手改过门店的评论：按 review_key 前缀对比 store_id，修正「按创建日期新增」\n// Lark 日期字段不支持「大于等于」筛选（InvalidFilter），整表读这几列再按周期筛\nconst reviews = (await client.search(cfg.reviewsTableId, [], ['review_key', 'store_id', 'rating', 'created_at']))\n  .filter((r) => Number(r.created_at) >= startMs && Number(r.created_at) < endMs);\nreturn [{ json: run(storePages, snapshotPages, $input.all(), month, Date.now(), cutoffDay, reviews) }];\n"
       },
       "position": [
         1980,
@@ -326,13 +364,13 @@
       ]
     },
     {
-      "id": "53472bde-8f73-4ac8-826b-f7e343d26836",
+      "id": "0b0c9107-2c7e-4a82-b25b-8be7b2759c85",
       "name": "Upsert Metrics",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  const base = `${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`;\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = { filter: { conjunction: \"and\", conditions } };\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    async upsertByKey(tableId, keyField, fields) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst token = $('Lark Token').first().json.tenant_access_token;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createLarkClient({ apiBase: cfg.larkApiBase, appToken: cfg.larkAppToken, token, http });\nconst { month, rows, summary } = $input.first().json;\nlet created = 0, updated = 0;\nfor (const row of rows) {\n  const r = await client.upsertByKey(cfg.metricsTableId, 'month_key', cleanFields(row));\n  if (r === 'created') created += 1; else updated += 1;\n}\nconst ranking = rows.filter((r) => r.net_growth !== null).sort((a, b) => b.net_growth - a.net_growth).slice(0, 5)\n  .map((r, i) => `${i + 1}. ${r.store_id} +${r.net_growth}${r.growth_rate !== null ? ' (' + (r.growth_rate * 100).toFixed(1) + '%)' : ''}`);\nconst text = [\n  `【Google 评论月度指标】${month}`,\n  `门店 ${summary.stores}，有效 ${summary.covered}，覆盖率 ${summary.coverage === null ? 'N/A' : (summary.coverage * 100).toFixed(0) + '%'}；累计评论 ${summary.total_end}，本月净增 ${summary.total_net_growth}。`,\n  ranking.length ? '净增长 Top 5：' : '',\n  ...ranking,\n  summary.missing.length ? `缺失快照：${summary.missing.join(', ')}` : '',\n  `Monthly_Metrics 新增 ${created} 行，更新 ${updated} 行。`,\n].filter(Boolean).join('\\n');\nreturn [{ json: { month, created, updated, text } }];\n"
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  return createRecordsClient(`${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`, token, http);\n}\n\n/**\n * ZHAO's family 后端的评论数据接口（/api/google-reviews/pipeline），与 Lark Bitable 记录接口同形；\n * tableId 用表名（stores、review_records…）。apiBase 形如 https://api.zhaosfamily.com/api。\n */\nfunction createZhaoClient({ apiBase, token, http }) {\n  if (!apiBase || !token) throw new Error(\"ZHAO_API_URL / REVIEWS_PIPELINE_TOKEN 未配置（n8n 环境变量）\");\n  return createRecordsClient(`${String(apiBase).replace(/\\/+$/, \"\")}/google-reviews/pipeline/tables`, token, http);\n}\n\nfunction createRecordsClient(base, token, http) {\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = conditions.length > 0 ? { filter: { conjunction: \"and\", conditions } } : {};\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    /** clear：更新时，这些字段若新值为空就显式清空（Lark 的 null 会清空数字字段），避免旧值残留；新建时不发送。 */\n    async upsertByKey(tableId, keyField, fields, { clear = [] } = {}) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        const cleared = Object.fromEntries(clear.filter((name) => fields[name] === undefined || fields[name] === null).map((name) => [name, null]));\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields: { ...fields, ...cleared } }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createZhaoClient({ apiBase: $env.ZHAO_API_URL, token: $env.REVIEWS_PIPELINE_TOKEN, http });\nconst { month, rows, summary } = $input.first().json;\nlet created = 0, updated = 0;\nfor (const row of rows) {\n  const r = await client.upsertByKey(cfg.metricsTableId, 'month_key', cleanFields(row));\n  if (r === 'created') created += 1; else updated += 1;\n}\nconst ranking = rows.filter((r) => r.net_growth !== null).sort((a, b) => b.net_growth - a.net_growth).slice(0, 5)\n  .map((r, i) => `${i + 1}. ${r.store_id} +${r.net_growth}${r.growth_rate !== null ? ' (' + (r.growth_rate * 100).toFixed(1) + '%)' : ''}`);\nconst text = [\n  `[Avis Google – indicateurs mensuels] ${month}`,\n  `Restaurants : ${summary.stores}, dont ${summary.covered} avec données (couverture ${summary.coverage === null ? 'N/A' : (summary.coverage * 100).toFixed(0) + ' %'}) ; ${summary.total_end} avis au total, croissance nette du mois ${summary.total_net_growth}.`,\n  ranking.length ? 'Top 5 croissance nette :' : '',\n  ...ranking,\n  summary.missing.length ? `Relevés manquants : ${summary.missing.join(', ')}` : '',\n  `Monthly_Metrics : ${created} ligne(s) créée(s), ${updated} mise(s) à jour.`,\n].filter(Boolean).join('\\n');\nreturn [{ json: { month, created, updated, text } }];\n"
       },
       "position": [
         2200,
@@ -340,26 +378,84 @@
       ]
     },
     {
-      "id": "36c81d96-d6b7-482c-bc93-47e0bdc92257",
-      "name": "Notify Lark",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "3919f619-bdee-445b-a180-96a044ea8d36",
+      "name": "Compute Scorecard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "parameters": {
-        "method": "POST",
-        "url": "={{ $env.LARK_WEBHOOK_URL }}",
-        "options": {},
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ msg_type: \"text\", content: { text: $json.text } }) }}"
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  return createRecordsClient(`${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`, token, http);\n}\n\n/**\n * ZHAO's family 后端的评论数据接口（/api/google-reviews/pipeline），与 Lark Bitable 记录接口同形；\n * tableId 用表名（stores、review_records…）。apiBase 形如 https://api.zhaosfamily.com/api。\n */\nfunction createZhaoClient({ apiBase, token, http }) {\n  if (!apiBase || !token) throw new Error(\"ZHAO_API_URL / REVIEWS_PIPELINE_TOKEN 未配置（n8n 环境变量）\");\n  return createRecordsClient(`${String(apiBase).replace(/\\/+$/, \"\")}/google-reviews/pipeline/tables`, token, http);\n}\n\nfunction createRecordsClient(base, token, http) {\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = conditions.length > 0 ? { filter: { conjunction: \"and\", conditions } } : {};\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    /** clear：更新时，这些字段若新值为空就显式清空（Lark 的 null 会清空数字字段），避免旧值残留；新建时不发送。 */\n    async upsertByKey(tableId, keyField, fields, { clear = [] } = {}) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        const cleared = Object.fromEntries(clear.filter((name) => fields[name] === undefined || fields[name] === null).map((name) => [name, null]));\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields: { ...fields, ...cleared } }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- src/lib/time.js ----\n// Europe/Paris 时区的月份与日期工具。只依赖 Intl。\n\nconst PARIS = \"Europe/Paris\";\nconst MONTH_RE = /^\\d{4}-(0[1-9]|1[0-2])$/;\n\nfunction parisParts(date) {\n  const fmt = new Intl.DateTimeFormat(\"en-US\", {\n    timeZone: PARIS,\n    year: \"numeric\", month: \"2-digit\", day: \"2-digit\",\n    hour: \"2-digit\", minute: \"2-digit\", second: \"2-digit\", hour12: false, weekday: \"short\",\n  });\n  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));\n  return {\n    year: Number(parts.year), month: Number(parts.month), day: Number(parts.day),\n    hour: Number(parts.hour) % 24, minute: Number(parts.minute), second: Number(parts.second),\n    weekday: parts.weekday,\n  };\n}\n\n/** Paris 时区偏移（分钟），date 时刻。 */\nfunction parisOffsetMinutes(date) {\n  const p = parisParts(date);\n  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);\n  return Math.round((asUtc - date.getTime()) / 60000);\n}\n\n/** 把 Paris 本地时间转成 UTC 毫秒。 */\nfunction parisLocalToUtcMs(year, month, day, hour = 0, minute = 0) {\n  const guess = Date.UTC(year, month - 1, day, hour, minute);\n  const offset = parisOffsetMinutes(new Date(guess));\n  const first = guess - offset * 60000;\n  // 夏令时切换日二次校正\n  const offset2 = parisOffsetMinutes(new Date(first));\n  return offset2 === offset ? first : guess - offset2 * 60000;\n}\n\nfunction parisDateString(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return `${p.year}-${String(p.month).padStart(2, \"0\")}-${String(p.day).padStart(2, \"0\")}`;\n}\n\nfunction parisMonthString(input) {\n  return parisDateString(input).slice(0, 7);\n}\n\nfunction parisDayInfo(input) {\n  const p = parisParts(input instanceof Date ? input : new Date(input));\n  return { date: parisDateString(input), day: p.day, weekday: p.weekday, year: p.year, month: p.month };\n}\n\nfunction assertMonth(month) {\n  if (!MONTH_RE.test(month)) throw new Error(`Invalid month \"${month}\", expected YYYY-MM`);\n  return month;\n}\n\nfunction previousMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, \"0\")}`;\n}\n\nfunction nextMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, \"0\")}`;\n}\n\n/** 月份在 Paris 时区的 [startMs, endMs) 区间。 */\nfunction parisMonthRange(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, 1), endMs: parisLocalToUtcMs(ny, nm, 1) };\n}\n\nconst MAX_CUTOFF_DAY = 27; // 留出 +1 天余量，保证每个月都存在该日期\n\n/**\n * 统计周期的 Paris 时区 [startMs, endMs) 区间。\n * cutoffDay = 0：自然月；cutoffDay = 25：\"2026-10\" 表示 10 月 25 日 00:00 到 11 月 25 日 00:00。\n * 周期以起始月份命名。\n */\nfunction cycleRange(month, cutoffDay = 0) {\n  if (!Number.isInteger(cutoffDay) || cutoffDay < 0 || cutoffDay > MAX_CUTOFF_DAY) {\n    throw new Error(`Invalid cutoffDay \"${cutoffDay}\", expected an integer 0-${MAX_CUTOFF_DAY}`);\n  }\n  if (cutoffDay === 0) return parisMonthRange(month);\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return { startMs: parisLocalToUtcMs(y, m, cutoffDay), endMs: parisLocalToUtcMs(ny, nm, cutoffDay) };\n}\n\n/** 项目统计周期：每月 25 日 00:00 到下月 25 日 00:00（Paris），以起始月命名。 */\nconst CYCLE_CUTOFF_DAY = 25;\n\n/** 某个时刻属于哪个统计周期（以周期起始月命名）。cutoffDay = 0 时就是自然月。 */\nfunction cycleMonthOf(input, cutoffDay = 0) {\n  const date = input instanceof Date ? input : new Date(input);\n  const month = parisMonthString(date);\n  return cutoffDay > 0 && parisDayInfo(date).day < cutoffDay ? previousMonth(month) : month;\n}\n\n/** 刚结束的那个统计周期（以起始月命名）。 */\nfunction lastCompletedCycle(nowMs, cutoffDay = 0) {\n  return previousMonth(cycleMonthOf(nowMs, cutoffDay));\n}\n\nconst pad2 = (n) => String(n).padStart(2, \"0\");\n\n/** 统计周期的可读标签，例如 2026/10/25-2026/11/25；自然月为 2026/10/01-2026/10/31。 */\nfunction cycleLabel(month, cutoffDay = 0) {\n  const [y, m] = month.split(\"-\").map(Number);\n  if (cutoffDay === 0) return `${y}/${pad2(m)}/01-${y}/${pad2(m)}/${pad2(daysInMonth(month))}`;\n  const [ny, nm] = nextMonth(month).split(\"-\").map(Number);\n  return `${y}/${pad2(m)}/${pad2(cutoffDay)}-${ny}/${pad2(nm)}/${pad2(cutoffDay)}`;\n}\n\nfunction daysInMonth(month) {\n  assertMonth(month);\n  const [y, m] = month.split(\"-\").map(Number);\n  return new Date(Date.UTC(y, m, 0)).getUTCDate();\n}\n\n/** 当天是否为该月最后一个工作日（周一到周五）。 */\nfunction isLastWorkdayOfMonth(dateString) {\n  const [y, m, d] = dateString.split(\"-\").map(Number);\n  const total = daysInMonth(`${y}-${String(m).padStart(2, \"0\")}`);\n  for (let day = total; day >= 1; day -= 1) {\n    const wd = new Date(Date.UTC(y, m - 1, day)).getUTCDay();\n    if (wd >= 1 && wd <= 5) return day === d;\n  }\n  return false;\n}\n\n// ---- src/lib/store-name.js ----\nconst BRAND_PREFIX = /^La Taverne de Zhao\\s*[-–]\\s*/i;\n\n/** 图表用的短店名：去掉品牌前缀；没有店名时退回 store_id。 */\nfunction shortStoreName(store) {\n  const name = String(store.store_name ?? \"\").replace(BRAND_PREFIX, \"\").trim();\n  return name || store.store_id;\n}\n\n// ---- src/lib/reassign.js ----\nconst NEGATIVE_MAX_RATING = 3;\n\n/**\n * 审核员手改过门店的评论：review_key 前缀是 Google 收集时的门店，store_id 是现在归属的门店。\n * Review_Daily 按收集时的门店计数，所以要把这些评论从原门店减掉、加到现门店，得分才跟着人工归属走。\n */\nfunction reassignmentAdjustments(reviews) {\n  const adjust = {};\n  const add = (storeId, total, negative) => {\n    const current = adjust[storeId] ?? { total: 0, negative: 0 };\n    adjust[storeId] = { total: current.total + total, negative: current.negative + negative };\n  };\n  for (const review of reviews) {\n    const origin = typeof review.review_key === \"string\" ? review.review_key.split(\":\")[0] : \"\";\n    if (!origin || !review.store_id || origin === review.store_id) continue;\n    const negative = Number(review.rating) <= NEGATIVE_MAX_RATING ? 1 : 0;\n    add(origin, -1, -negative);\n    add(review.store_id, 1, negative);\n  }\n  return adjust;\n}\n\n// ---- src/nodes/compute-scorecard.js ----\nconst BONUS_POINTS = 2;\nconst MID_RATE = 0.05;\nconst HIGH_RATE = 0.15;\nconst LOW_PENALTY = -1;\nconst MID_PENALTY = -3;\nconst HIGH_PENALTY = -5;\n\nfunction round(n, digits) {\n  return n === null ? null : Number(n.toFixed(digits));\n}\n\n/** 差评比例 → 扣分：0 → 0；<5% → -1；5%~15% → -3；≥15% → -5。 */\nfunction negativePenalty(rate) {\n  if (rate === null || rate <= 0) return 0;\n  if (rate >= HIGH_RATE) return HIGH_PENALTY;\n  if (rate >= MID_RATE) return MID_PENALTY;\n  return LOW_PENALTY;\n}\n\nconst MET_RATE = 1;\nconst MID_COMPLETION = 0.6;\n\n/** 完成率 = 新增评论 / 要求；按 ≥100% / 60–99% / <60% 拆成三列，仪表盘堆叠条形图每列一个颜色。 */\nfunction completionFields(total, target) {\n  const rate = target > 0 ? round(total / target, 4) : null;\n  const inBand = (ok) => (rate !== null && ok(rate) ? rate : null);\n  return {\n    completion_rate: rate,\n    completion_met: inBand((r) => r >= MET_RATE),\n    completion_mid: inBand((r) => r >= MID_COMPLETION && r < MET_RATE),\n    completion_low: inBand((r) => r < MID_COMPLETION),\n  };\n}\n\n/** 单店 Google 部分得分。案例得分与总分由 Lark 公式字段计算。cycleDaily 为该周期内的 Review_Daily 行。 */\nfunction computeScorecard(store, cycleDaily, month, nowMs, adjustment = { total: 0, negative: 0 }) {\n  const target = store.monthly_review_target === undefined || store.monthly_review_target === null\n    ? null\n    : Number(store.monthly_review_target);\n  const mine = cycleDaily.filter((d) => d.store_id === store.store_id);\n  const total = mine.reduce((sum, d) => sum + Number(d.total_count), 0) + adjustment.total;\n  const negative = mine.reduce((sum, d) => sum + Number(d.negative_count), 0) + adjustment.negative;\n  const rate = total > 0 ? round(negative / total, 4) : null;\n  const penalty = negativePenalty(rate);\n  const bonus = target !== null && total >= target && negative === 0 ? BONUS_POINTS : 0;\n  const notes = [];\n  if (target === null) notes.push(\"未设置评论数要求，无法判断达标加分\");\n  return {\n    score_key: `${store.store_id}:${month}`,\n    store_id: store.store_id,\n    store_name: shortStoreName(store),\n    month,\n    review_target: target,\n    new_reviews: total,\n    negative_count: negative,\n    ...completionFields(total, target),\n    negative_rate: rate,\n    review_penalty: penalty,\n    target_bonus: bonus,\n    google_score: penalty + bonus,\n    score_note: notes.join(\"；\"),\n    computed_at: nowMs,\n  };\n}\n\n/** storePages / dailyPages：Lark search 分页输出（dailyPages 为 Review_Daily）。 */\nfunction run(storePages, dailyPages, month, cutoffDay, nowMs = Date.now(), reassigned = []) {\n  const { startMs, endMs } = cycleRange(month, cutoffDay);\n  const stores = collectLarkRecords(storePages).filter((s) => s.store_id && s.is_active === true); // Lark 不返回未勾选的复选框\n  const days = collectLarkRecords(dailyPages).filter((d) => {\n    const ms = Number(d.review_date);\n    return ms >= startMs && ms < endMs;\n  });\n  const adjustments = reassignmentAdjustments(reassigned);\n  return { month, rows: stores.map((store) => ({ ...computeScorecard(store, days, month, nowMs, adjustments[store.store_id]), cycle_label: cycleLabel(month, cutoffDay) })) };\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createZhaoClient({ apiBase: $env.ZHAO_API_URL, token: $env.REVIEWS_PIPELINE_TOKEN, http });\nconst { month, cutoffDay } = $('Resolve Month').first().json;\nconst storePages = $('Collect Stores').first().json.pages;\nconst { startMs, endMs } = cycleRange(month, cutoffDay);\n// 审核员手改过门店的评论：Review_Daily 按收集时的门店计数，这里按 review_key 前缀对比 store_id 修正\n// Lark 日期字段不支持「大于等于」筛选（InvalidFilter），整表读这几列再按周期筛\nconst reviews = (await client.search(cfg.reviewsTableId, [], ['review_key', 'store_id', 'rating', 'created_at']))\n  .filter((r) => Number(r.created_at) >= startMs && Number(r.created_at) < endMs);\nreturn [{ json: run(storePages, $('Read Daily Counts In Cycle').all(), month, cutoffDay, Date.now(), reviews) }];\n"
       },
       "position": [
         2420,
         300
       ]
+    },
+    {
+      "id": "ab281d8c-b867-4e31-aea2-7082425f6177",
+      "name": "Upsert Scorecard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/lark-upsert.js ----\nconst BATCH_SIZE = 500;\nconst PAGE_SIZE = 500;\n\n/** 构造 Lark Bitable 客户端；http 为注入的异步请求函数（n8n 中为 this.helpers.httpRequest）。 */\nfunction createLarkClient({ apiBase, appToken, token, http }) {\n  return createRecordsClient(`${apiBase}/open-apis/bitable/v1/apps/${appToken}/tables`, token, http);\n}\n\n/**\n * ZHAO's family 后端的评论数据接口（/api/google-reviews/pipeline），与 Lark Bitable 记录接口同形；\n * tableId 用表名（stores、review_records…）。apiBase 形如 https://api.zhaosfamily.com/api。\n */\nfunction createZhaoClient({ apiBase, token, http }) {\n  if (!apiBase || !token) throw new Error(\"ZHAO_API_URL / REVIEWS_PIPELINE_TOKEN 未配置（n8n 环境变量）\");\n  return createRecordsClient(`${String(apiBase).replace(/\\/+$/, \"\")}/google-reviews/pipeline/tables`, token, http);\n}\n\nfunction createRecordsClient(base, token, http) {\n  const headers = { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" };\n\n  async function call(method, url, body) {\n    const res = await http({ method, url, headers, body, json: true });\n    if (res.code !== 0) throw new Error(`Lark ${method} ${url} -> ${res.code}: ${res.msg}`);\n    return res.data ?? {};\n  }\n\n  return {\n    async search(tableId, conditions, fieldNames) {\n      const out = [];\n      let pageToken;\n      do {\n        const qs = pageToken ? `?page_size=${PAGE_SIZE}&page_token=${encodeURIComponent(pageToken)}` : `?page_size=${PAGE_SIZE}`;\n        const body = conditions.length > 0 ? { filter: { conjunction: \"and\", conditions } } : {};\n        if (fieldNames) body.field_names = fieldNames;\n        const data = await call(\"POST\", `${base}/${tableId}/records/search${qs}`, body);\n        out.push(...(data.items ?? []).map(flattenLarkFields));\n        pageToken = data.has_more ? data.page_token : undefined;\n      } while (pageToken);\n      return out;\n    },\n    async batchCreate(tableId, records) {\n      let created = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_create`, { records: part });\n        created += (data.records ?? part).length;\n      }\n      return created;\n    },\n    async batchUpdate(tableId, records) {\n      let updated = 0;\n      for (const part of chunk(records, BATCH_SIZE)) {\n        const data = await call(\"POST\", `${base}/${tableId}/records/batch_update`, { records: part });\n        updated += (data.records ?? part).length;\n      }\n      return updated;\n    },\n    /** clear：更新时，这些字段若新值为空就显式清空（Lark 的 null 会清空数字字段），避免旧值残留；新建时不发送。 */\n    async upsertByKey(tableId, keyField, fields, { clear = [] } = {}) {\n      const found = await this.search(tableId, [larkTextFilter(keyField, fields[keyField])], [keyField]);\n      if (found.length > 0) {\n        const cleared = Object.fromEntries(clear.filter((name) => fields[name] === undefined || fields[name] === null).map((name) => [name, null]));\n        await this.batchUpdate(tableId, [{ record_id: found[0].record_id, fields: { ...fields, ...cleared } }]);\n        return \"updated\";\n      }\n      await this.batchCreate(tableId, [{ fields }]);\n      return \"created\";\n    },\n  };\n}\n\n/** 清理写入 Lark 的字段：去掉 null（Lark 不接受 null 写入）。 */\nfunction cleanFields(fields) {\n  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== undefined));\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst http = (o) => this.helpers.httpRequest(o);\nconst client = createZhaoClient({ apiBase: $env.ZHAO_API_URL, token: $env.REVIEWS_PIPELINE_TOKEN, http });\nconst { month, rows } = $input.first().json;\nlet created = 0, updated = 0;\nfor (const row of rows) {\n  const r = await client.upsertByKey(cfg.scorecardTableId, 'score_key', cleanFields(row), { clear: ['completion_met', 'completion_mid', 'completion_low'] });\n  if (r === 'created') created += 1; else updated += 1;\n}\nconst lines = rows.map((r) => `${r.store_id}: ${r.new_reviews}${r.review_target !== null ? '/' + r.review_target : ''} nouveaux avis, ${r.negative_count} négatif(s), score Google ${r.google_score >= 0 ? '+' : ''}${r.google_score}`);\nconst text = [\n  $('Upsert Metrics').first().json.text,\n  '',\n  `[Score des restaurants (partie Google)] ${month}`,\n  ...lines,\n  'Les points « cas » et le score total sont calculés par les formules de Store_Scorecard.',\n  `Store_Scorecard : ${created} ligne(s) créée(s), ${updated} mise(s) à jour.`,\n].join('\\n');\nreturn [{ json: { month, created, updated, text } }];\n"
+      },
+      "position": [
+        2640,
+        300
+      ]
+    },
+    {
+      "id": "af4a6cc4-db29-4bf3-9877-6c65c31cb09d",
+      "name": "Monthly Run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6bb71a5a-664a-450c-be49-05f8011f8fd7",
+              "leftValue": "={{ !$('Resolve Month').first().json.daily }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2860,
+        300
+      ]
+    },
+    {
+      "id": "e132fb26-ef23-4992-b07a-040268b56a48",
+      "name": "Notify Lark",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ---- src/nodes/direct-messages.js ----\n// 用 Lark 应用机器人给指定的人发私信（receive_id_type=email）。无外部依赖。\n\nconst EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\n/** \"A@x.fr, b@x.fr;a@x.fr\" → [\"a@x.fr\",\"b@x.fr\"]：小写、去重、丢弃不像邮箱的片段。 */\nfunction parseEmails(text) {\n  const parts = String(text ?? \"\").toLowerCase().split(/[\\s,;，；]+/).filter((e) => EMAIL_PATTERN.test(e));\n  return [...new Set(parts)];\n}\n\n/** 同一条文本发给每个收件邮箱（通常只有一个人）。 */\nfunction toRecipients(text, emailsText) {\n  return parseEmails(emailsText).map((email) => ({ email, text }));\n}\n\n/** 没有配置收件邮箱时直接报错，而不是悄悄不发。 */\nfunction requireRecipients(messages) {\n  if (messages.length === 0) throw new Error(\"没有收件人：请在 n8n 环境变量里设置 LARK_NOTIFY_EMAIL（接收通知的 Lark 邮箱）\");\n  return messages;\n}\n\n/** messages: [{email, text}]。部分失败只记录；全部失败则抛错，避免权限没开或邮箱写错时无人发现。 */\nasync function sendDirectMessages(messages, { apiBase, token, http }) {\n  const out = { sent: 0, failed: [] };\n  for (const { email, text } of messages) {\n    const res = await http({\n      method: \"POST\",\n      url: `${apiBase}/open-apis/im/v1/messages?receive_id_type=email`,\n      headers: { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" },\n      body: { receive_id: email, msg_type: \"text\", content: JSON.stringify({ text }) },\n      json: true,\n    });\n    if (res.code === 0) out.sent += 1;\n    else out.failed.push({ email, error: `${res.code}: ${res.msg}` });\n  }\n  if (messages.length > 0 && out.sent === 0) throw new Error(`所有私信都发送失败：${out.failed.map((f) => f.error).join(\"；\")}`);\n  return out;\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst token = $('Lark Token').first().json.tenant_access_token;\nconst http = (o) => this.helpers.httpRequest(o);\nconst messages = requireRecipients(toRecipients($input.first().json.text, $env.LARK_NOTIFY_EMAIL));\nreturn [{ json: await sendDirectMessages(messages, { apiBase: cfg.larkApiBase, token, http }) }];\n"
+      },
+      "position": [
+        3080,
+        300
+      ]
     }
   ],
   "connections": {
-    "Monthly 1st 06:00 Paris": {
+    "Monthly 26th 06:00 Paris": {
       "main": [
         [
           {
@@ -440,14 +536,14 @@
       "main": [
         [
           {
-            "node": "Read Reviews In Month",
+            "node": "Read Daily Counts In Cycle",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read Reviews In Month": {
+    "Read Daily Counts In Cycle": {
       "main": [
         [
           {
@@ -470,6 +566,50 @@
       ]
     },
     "Upsert Metrics": {
+      "main": [
+        [
+          {
+            "node": "Compute Scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Scorecard": {
+      "main": [
+        [
+          {
+            "node": "Upsert Scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Scorecard": {
+      "main": [
+        [
+          {
+            "node": "Monthly Run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 05:00 Paris": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monthly Run?": {
       "main": [
         [
           {

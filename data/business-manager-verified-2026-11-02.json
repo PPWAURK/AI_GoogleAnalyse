@@ -1,0 +1,100 @@
+{
+  "observed_date": "2026-11-02",
+  "source": "https://business.google.com/locations",
+  "account": "marketing@zhaogroupe.com",
+  "verified_locations": 13,
+  "note": "已在后台核对13家全部验证。网页profile编号仅作后台定位，尚未以官方API验证accounts/.../locations/...，不得直接当作gbp_location_id使用。",
+  "stores": [
+    {
+      "store_id": "ZHAO-001",
+      "store_name": "La Taverne de Zhao - Canal Saint-Martin",
+      "business_manager_profile_url": "https://business.google.com/n/9744550820432480720/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-002",
+      "store_name": "La Taverne de Zhao - Grands Boulevards",
+      "business_manager_profile_url": "https://business.google.com/n/8118549239454165971/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-003",
+      "store_name": "La Taverne de Zhao - Louvre",
+      "business_manager_profile_url": "https://business.google.com/n/13388913786131888104/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-004",
+      "store_name": "La Taverne de Zhao - Opéra",
+      "business_manager_profile_url": "https://business.google.com/n/12992853236143919512/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-005",
+      "store_name": "La Taverne de Zhao - Montparnasse",
+      "business_manager_profile_url": "https://business.google.com/n/13871985220064648443/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-006",
+      "store_name": "La Taverne de Zhao - Ménilmontant",
+      "business_manager_profile_url": "https://business.google.com/n/12809652099037390781/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-007",
+      "store_name": "La Taverne de Zhao - Saint-Germain-des-Près",
+      "business_manager_profile_url": "https://business.google.com/n/9891426964576186632/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-008",
+      "store_name": "La Taverne de Zhao - Boulogne",
+      "business_manager_profile_url": "https://business.google.com/n/5838804945813394830/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-009",
+      "store_name": "La Taverne de Zhao - Bastille",
+      "business_manager_profile_url": "https://business.google.com/n/11508699537627654698/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-010",
+      "store_name": "La Taverne de Zhao - Saint Boniface",
+      "business_manager_profile_url": "https://business.google.com/n/16522619130617445476/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-011",
+      "store_name": "La Taverne de Zhao - Batignolles",
+      "business_manager_profile_url": "https://business.google.com/n/4117772295386654125/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-012",
+      "store_name": "La Taverne de Zhao - Levallois",
+      "business_manager_profile_url": "https://business.google.com/n/8533171333466782921/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    },
+    {
+      "store_id": "ZHAO-013",
+      "store_name": "La Taverne de Zhao - Parly 2",
+      "business_manager_profile_url": "https://business.google.com/n/3966069260374944006/profile",
+      "verification_status": "VERIFIED",
+      "api_resource_name_confirmed": false
+    }
+  ]
+}

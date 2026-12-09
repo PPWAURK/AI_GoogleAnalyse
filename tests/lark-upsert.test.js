@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createLarkClient, cleanFields } from "../src/nodes/lark-upsert.js";
+import { createLarkClient, cleanFields, createZhaoClient } from "../src/nodes/lark-upsert.js";
 
 function fakeHttp(script) {
   const calls = [];
@@ -51,4 +51,38 @@ test("upsertByKey updates when found, creates otherwise", async () => {
 
 test("cleanFields strips null values", () => {
   assert.deepEqual(cleanFields({ a: 1, b: null, c: undefined, d: 0, e: "" }), { a: 1, d: 0, e: "" });
+});
+
+test("upsertByKey clears listed fields on update when the new row has no value, and never sends them on create", async () => {
+  const { http, calls } = fakeHttp((opts, n) => {
+    if (opts.url.includes("/records/search")) {
+      return n === 1 ? { code: 0, data: { items: [{ record_id: "rec9", fields: {} }], has_more: false } } : { code: 0, data: { items: [], has_more: false } };
+    }
+    return { code: 0, data: {} };
+  });
+  const client = createLarkClient({ apiBase: "x", appToken: "app", token: "t", http });
+  const clear = ["completion_met", "completion_mid", "completion_low"];
+  const row = { score_key: "A:2026-10", completion_rate: 0.93, completion_mid: 0.93 };
+  await client.upsertByKey("tbl", "score_key", row, { clear });
+  assert.deepEqual(calls[1].body.records[0].fields, { score_key: "A:2026-10", completion_rate: 0.93, completion_mid: 0.93, completion_met: null, completion_low: null });
+  await client.upsertByKey("tbl", "score_key", { ...row, score_key: "B:2026-10" }, { clear });
+  assert.deepEqual(calls[3].body.records[0].fields, { score_key: "B:2026-10", completion_rate: 0.93, completion_mid: 0.93 });
+});
+
+test("createZhaoClient talks to the ZHAO's family pipeline API with the pipeline token", async () => {
+  const calls = [];
+  const http = async (o) => {
+    calls.push(o);
+    return { code: 0, data: { items: [{ record_id: "1", fields: { store_id: "ZHAO-001" } }], has_more: false } };
+  };
+  const client = createZhaoClient({ apiBase: "https://api.zhaosfamily.com/api/", token: "pt", http });
+  const rows = await client.search("stores", [], ["store_id"]);
+  assert.deepEqual(rows, [{ record_id: "1", store_id: "ZHAO-001" }]);
+  assert.equal(calls[0].url, "https://api.zhaosfamily.com/api/google-reviews/pipeline/tables/stores/records/search?page_size=500");
+  assert.equal(calls[0].headers.Authorization, "Bearer pt");
+});
+
+test("createZhaoClient refuses to run without its n8n environment variables", () => {
+  assert.throws(() => createZhaoClient({ apiBase: "", token: "pt", http: async () => ({}) }), /ZHAO_API_URL/);
+  assert.throws(() => createZhaoClient({ apiBase: "https://x/api", token: undefined, http: async () => ({}) }), /REVIEWS_PIPELINE_TOKEN/);
 });

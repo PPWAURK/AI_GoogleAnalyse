@@ -1,5 +1,6 @@
 import { bundle } from "./bundle.mjs";
-import { Workflow, schedule, setConfig, code, larkSearch, larkToken, larkWebhook } from "./n8n-nodes.mjs";
+import { larkDirect } from "./lark-direct.mjs";
+import { Workflow, schedule, setConfig, code, larkSearch, larkToken } from "./n8n-nodes.mjs";
 
 export function buildWorkflowB() {
   const wf = new Workflow("ZHAO Reviews | B. Manual Collection Reminder");
@@ -30,7 +31,7 @@ const cfg = $('Config').first().json;
 const gate = $('Reminder Gate').first().json;
 const msg = run($input.all(), gate, cfg.formUrl);
 return msg.skip ? [] : [{ json: msg }];`), [1100, 300]),
-    larkWebhook("Send Reminder", "$json.text", [1320, 300]),
+    larkDirect("Send Reminder", [1320, 300]),
   );
   wf.chain("Daily 09:00 Paris", "Config", "Reminder Gate", "Lark Token", "Read Manual Stores", "Build Reminder Message", "Send Reminder");
   return wf;

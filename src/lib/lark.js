@@ -52,6 +52,11 @@ export function larkTextFilter(fieldName, value) {
   return { field_name: fieldName, operator: "is", value: [String(value)] };
 }
 
+/** 按 review_key 的门店前缀（如 "ZHAO-003:"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */
+export function larkKeyPrefixFilter(fieldName, storeId) {
+  return { field_name: fieldName, operator: "contains", value: [`${storeId}:`] };
+}
+
 export function larkDateRangeFilter(fieldName, startMs, endMs) {
   return [
     { field_name: fieldName, operator: "isGreaterEqual", value: ["ExactDate", String(startMs)] },

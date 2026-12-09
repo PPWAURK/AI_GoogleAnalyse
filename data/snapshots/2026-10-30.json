@@ -1,0 +1,145 @@
+[
+  {
+    "snapshot_key": "ZHAO-001:2026-10-30",
+    "store_id": "ZHAO-001",
+    "observed_date": 1793376457866,
+    "review_total": 3136,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66e0c514511ed:0x44826dfb64cff71a&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-002:2026-10-30",
+    "store_id": "ZHAO-002",
+    "observed_date": 1793376457866,
+    "review_total": 3336,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66e3dba4fde77:0x65b98346739952d6&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-003:2026-10-30",
+    "store_id": "ZHAO-003",
+    "observed_date": 1793376457866,
+    "review_total": 3351,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66f9100a2a231:0x16397669bf0a1f2c&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-004:2026-10-30",
+    "store_id": "ZHAO-004",
+    "observed_date": 1793376457866,
+    "review_total": 6897,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66f23e2087cdf:0xe02deadd7d454149&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-005:2026-10-30",
+    "store_id": "ZHAO-005",
+    "observed_date": 1793376457866,
+    "review_total": 2536,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e671d303dc1c4f:0x669cc838d87f2427&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-006:2026-10-30",
+    "store_id": "ZHAO-006",
+    "observed_date": 1793376457866,
+    "review_total": 2352,
+    "average_rating": 4.9,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66db031b42973:0xe91d5f123a66b2c3&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-007:2026-10-30",
+    "store_id": "ZHAO-007",
+    "observed_date": 1793376457866,
+    "review_total": 4470,
+    "average_rating": 4.9,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e671890c0b42f5:0x7139e65468fcc2de&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-008:2026-10-30",
+    "store_id": "ZHAO-008",
+    "observed_date": 1793376457866,
+    "review_total": 1739,
+    "average_rating": 4.9,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e67b4d2a10b893:0x120e821d86699518&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-009:2026-10-30",
+    "store_id": "ZHAO-009",
+    "observed_date": 1793376457866,
+    "review_total": 2931,
+    "average_rating": 4.9,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66dab4de51a5f:0x4b79d3b61a1398fa&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-010:2026-10-30",
+    "store_id": "ZHAO-010",
+    "observed_date": 1793376457866,
+    "review_total": 1826,
+    "average_rating": 4.7,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47c3c5a91deb70d5:0xf33ad0d830a4ed43&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-011:2026-10-30",
+    "store_id": "ZHAO-011",
+    "observed_date": 1793376457866,
+    "review_total": 1544,
+    "average_rating": 4.9,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66f001f71b8d1:0xe4be1a0f1882cfc&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-012:2026-10-30",
+    "store_id": "ZHAO-012",
+    "observed_date": 1793376457866,
+    "review_total": 787,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e66f4dfbe67413:0xa4d7f51a59c3f859&hl=en"
+  },
+  {
+    "snapshot_key": "ZHAO-013:2026-10-30",
+    "store_id": "ZHAO-013",
+    "observed_date": 1793376457866,
+    "review_total": 625,
+    "average_rating": 4.8,
+    "source": "MANUAL",
+    "captured_by": "codex_browser",
+    "capture_status": "OK",
+    "evidence_url": "https://www.google.com/maps?ftid=0x47e67d0016c556cb:0x596e77e250e09eaa&hl=en"
+  }
+]
