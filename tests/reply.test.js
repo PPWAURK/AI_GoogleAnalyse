@@ -36,3 +36,8 @@ test("maps Google responses to SENT / FAILED updates", () => {
   assert.equal(byId.b.reply_error, "PERMISSION_DENIED");
   assert.equal(byId.c.reply_status, "FAILED");
 });
+
+test("an auth failure from the backend is surfaced, not treated as an empty result", () => {
+  const unauthorized = [{ json: { message: "REVIEWS_PIPELINE_TOKEN_INVALID", error: "Unauthorized", statusCode: 401 } }];
+  assert.throws(() => run(unauthorized, stores), /401/);
+});

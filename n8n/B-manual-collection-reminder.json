@@ -2,7 +2,7 @@
   "name": "ZHAO Reviews | B. Manual Collection Reminder",
   "nodes": [
     {
-      "id": "2de6d369-8343-44c1-b33f-ef691678af50",
+      "id": "874fc35b-5a48-45ff-a968-7507470d8498",
       "name": "Daily 09:00 Paris",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "f39a0073-f84c-4f70-a4e9-11bdd775f42b",
+      "id": "259147f9-4222-4da1-a315-41fdf453f32f",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -30,31 +30,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "6979e713-cf86-4bc9-9208-edf6d7a0a837",
+              "id": "a093f59c-8edf-4db5-9f58-1193c13365ad",
               "name": "larkApiBase",
               "value": "https://open.larksuite.com",
               "type": "string"
             },
             {
-              "id": "41903c7a-a0a2-465e-ae39-1b0c569dc8be",
+              "id": "e592bc3c-7e25-40f8-9b21-2b3e763c7b08",
               "name": "larkAppToken",
               "value": "REPLACE_WITH_BASE_APP_TOKEN",
               "type": "string"
             },
             {
-              "id": "20fb3019-168c-4359-acb4-ee77ea11f3c9",
+              "id": "e64a0396-c823-4b12-a323-6c7170dad8fd",
               "name": "storesTableId",
               "value": "REPLACE_WITH_STORES_TABLE_ID",
               "type": "string"
             },
             {
-              "id": "4aa0f4f3-4b7a-4dd6-bf12-60c4ac113ad0",
+              "id": "a229d232-8b28-4fe2-85c6-bc3894071d90",
               "name": "formUrl",
               "value": "REPLACE_WITH_SNAPSHOT_FORM_URL",
               "type": "string"
             },
             {
-              "id": "0289c7d4-fe42-4559-a576-a0a4709870b1",
+              "id": "635d2e59-994f-445d-bd04-e862cca627e8",
               "name": "force",
               "value": false,
               "type": "boolean"
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "id": "9ec057ae-5471-4c78-aba7-51a7bde823cd",
+      "id": "30a4ce3c-659e-459b-8ff4-33c322f7140e",
       "name": "Reminder Gate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "1ec71525-8ca5-4f61-a924-f944e106982b",
+      "id": "e8f5fd25-d6fc-41c7-bd1f-8c9cd5be9c24",
       "name": "Lark Token",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -104,7 +104,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "89c69356-033a-4343-97e0-8c69aea0c781",
+      "id": "f8c708e6-fde6-4488-9300-b54dcc85e9f2",
       "name": "Read Manual Stores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -162,13 +162,13 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "4057f43a-479a-4f12-91cb-764387f4a140",
+      "id": "cf1c7138-137c-4b26-b098-bb4015be9f08",
       "name": "Build Reminder Message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/build-reminder-message.js ----\n/** 生成 Lark 群机器人消息（text）。stores 为 Lark 查询分页输出。 */\nfunction run(pages, gate, formUrl) {\n  const stores = collectLarkRecords(pages).filter((s) => s.store_id);\n  if (stores.length === 0) return { skip: true, text: \"\" };\n  const lines = stores.map((s) => `• ${s.store_id} ${s.store_name ?? \"\"}`.trimEnd());\n  const when = gate.reason === \"MONTH_START\" ? \"上月\" : \"本月\";\n  const text = [\n    `【Google 评论月末录入提醒】目标月份：${gate.target_month}（${when}）`,\n    `以下 ${stores.length} 家门店尚无 API 采集，请店长在 Google Maps 查看后填写评论总数、平均星级与截图：`,\n    ...lines,\n    formUrl ? `录入表单：${formUrl}` : \"\",\n    \"请在次月 2 日前完成，缺失门店将在月报中标记 MISSING。\",\n  ].filter(Boolean).join(\"\\n\");\n  return { skip: false, text, store_count: stores.length };\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst gate = $('Reminder Gate').first().json;\nconst msg = run($input.all(), gate, cfg.formUrl);\nreturn msg.skip ? [] : [{ json: msg }];\n"
+        "jsCode": "// ---- src/lib/lark.js ----\n// Lark Base（多维表格）返回值处理工具。无外部依赖，可被内联进 n8n Code 节点。\n\nconst TEXT_SEGMENT_TYPES = new Set([\"text\", \"url\", \"mention\"]);\n\nfunction flattenLarkValue(value) {\n  if (value === null || value === undefined) return null;\n  if (Array.isArray(value)) {\n    if (value.length === 0) return null;\n    if (value.every((v) => v && typeof v === \"object\" && TEXT_SEGMENT_TYPES.has(v.type))) {\n      return value.map((v) => v.text ?? \"\").join(\"\");\n    }\n    if (value.every((v) => v && typeof v === \"object\" && \"name\" in v)) {\n      return value.map((v) => v.name);\n    }\n    return value;\n  }\n  if (typeof value === \"object\") {\n    if (\"link\" in value) return value.link;\n    if (\"name\" in value) return value.name;\n  }\n  return value;\n}\n\nfunction flattenLarkFields(record) {\n  const out = { record_id: record.record_id };\n  for (const [key, value] of Object.entries(record.fields ?? {})) {\n    out[key] = flattenLarkValue(value);\n  }\n  return out;\n}\n\n/** 把多个 search 响应页（n8n HTTP 节点分页输出）合并为拍平后的记录数组。 */\nfunction collectLarkRecords(pages) {\n  const records = [];\n  for (const page of pages) {\n    const body = page.json ?? page;\n    if (body.statusCode >= 400) throw new Error(`ZHAO API error ${body.statusCode}: ${body.message ?? body.error}`);\n    if (body.code !== undefined && body.code !== 0) {\n      throw new Error(`Lark API error ${body.code}: ${body.msg}`);\n    }\n    for (const item of body.data?.items ?? []) records.push(flattenLarkFields(item));\n  }\n  return records;\n}\n\nfunction chunk(array, size) {\n  const chunks = [];\n  for (let i = 0; i < array.length; i += size) chunks.push(array.slice(i, i + size));\n  return chunks;\n}\n\nfunction larkTextFilter(fieldName, value) {\n  return { field_name: fieldName, operator: \"is\", value: [String(value)] };\n}\n\n/** 按 review_key 的门店前缀（如 \"ZHAO-003:\"）匹配，不看 store_id 列：审核员手改过 store_id 的评论也能找到。 */\nfunction larkKeyPrefixFilter(fieldName, storeId) {\n  return { field_name: fieldName, operator: \"contains\", value: [`${storeId}:`] };\n}\n\nfunction larkDateRangeFilter(fieldName, startMs, endMs) {\n  return [\n    { field_name: fieldName, operator: \"isGreaterEqual\", value: [\"ExactDate\", String(startMs)] },\n    { field_name: fieldName, operator: \"isLess\", value: [\"ExactDate\", String(endMs)] },\n  ];\n}\n\n// ---- src/nodes/build-reminder-message.js ----\n/** 生成 Lark 群机器人消息（text）。stores 为 Lark 查询分页输出。 */\nfunction run(pages, gate, formUrl) {\n  const stores = collectLarkRecords(pages).filter((s) => s.store_id);\n  if (stores.length === 0) return { skip: true, text: \"\" };\n  const lines = stores.map((s) => `• ${s.store_id} ${s.store_name ?? \"\"}`.trimEnd());\n  const when = gate.reason === \"MONTH_START\" ? \"上月\" : \"本月\";\n  const text = [\n    `【Google 评论月末录入提醒】目标月份：${gate.target_month}（${when}）`,\n    `以下 ${stores.length} 家门店尚无 API 采集，请店长在 Google Maps 查看后填写评论总数、平均星级与截图：`,\n    ...lines,\n    formUrl ? `录入表单：${formUrl}` : \"\",\n    \"请在次月 2 日前完成，缺失门店将在月报中标记 MISSING。\",\n  ].filter(Boolean).join(\"\\n\");\n  return { skip: false, text, store_count: stores.length };\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst gate = $('Reminder Gate').first().json;\nconst msg = run($input.all(), gate, cfg.formUrl);\nreturn msg.skip ? [] : [{ json: msg }];\n"
       },
       "position": [
         1100,
@@ -176,7 +176,7 @@
       ]
     },
     {
-      "id": "59ed7040-aaff-4823-b484-331f3dbb0d69",
+      "id": "588766b2-7500-4871-bb33-7633dfdf09a3",
       "name": "Send Reminder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

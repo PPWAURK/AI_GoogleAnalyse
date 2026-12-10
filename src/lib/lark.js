@@ -34,6 +34,7 @@ export function collectLarkRecords(pages) {
   const records = [];
   for (const page of pages) {
     const body = page.json ?? page;
+    if (body.statusCode >= 400) throw new Error(`ZHAO API error ${body.statusCode}: ${body.message ?? body.error}`);
     if (body.code !== undefined && body.code !== 0) {
       throw new Error(`Lark API error ${body.code}: ${body.msg}`);
     }
