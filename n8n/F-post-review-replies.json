@@ -2,7 +2,7 @@
   "name": "ZHAO Reviews | F. Post Review Replies",
   "nodes": [
     {
-      "id": "7b1824c7-6215-485d-be91-8b259ad9c409",
+      "id": "c1785ceb-6e30-4807-83df-ba1f200acf55",
       "name": "Every 10 min",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "18a6b329-1e56-47d6-9a91-fae057990281",
+      "id": "2bd759a5-4dec-45ab-a2b8-4a16f183907b",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -30,19 +30,19 @@
         "assignments": {
           "assignments": [
             {
-              "id": "1ede5b25-987a-473b-8dac-ccf251476821",
+              "id": "7cb5a84c-3bfa-4cee-9d47-02311428d581",
               "name": "reviewsTableId",
               "value": "review_records",
               "type": "string"
             },
             {
-              "id": "4c4a110c-bef1-4b0c-b28e-03246e201aea",
+              "id": "6563c51d-9a90-4ed6-9b29-b810541a9f75",
               "name": "storesTableId",
               "value": "stores",
               "type": "string"
             },
             {
-              "id": "d449c9ba-165f-4618-8829-0e65200309b4",
+              "id": "e2613bb3-d55f-4614-ad88-f59cfc9f3ea0",
               "name": "gbpApiBase",
               "value": "https://mybusiness.googleapis.com",
               "type": "string"
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "id": "07d5b8a6-01c1-4633-bb2e-e0de8f8fe7ad",
+      "id": "335d495e-e600-444b-a479-6a41669a3df1",
       "name": "Read Pending Replies",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -115,7 +115,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "5cea2613-560a-4a8a-880c-7fc6e9e72205",
+      "id": "7814e6a1-7ccc-413c-b2fb-678d3e832b91",
       "name": "Read Stores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -173,7 +173,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "24c82902-ec42-4634-bacc-4c2585eafaa4",
+      "id": "ed8254cb-f09b-400a-a182-d20b556501f4",
       "name": "Build Reply Requests",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -187,7 +187,7 @@
       ]
     },
     {
-      "id": "68cc6dce-a7e9-46c0-b67a-8e0dbd8a3f38",
+      "id": "36caa908-e306-4527-8d8b-fb60d88aa5c9",
       "name": "Split Sends",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -201,7 +201,7 @@
       ]
     },
     {
-      "id": "07dc1666-de98-4911-9b8f-b7666fa861eb",
+      "id": "058b4c60-3af7-427b-b988-b869fde0c369",
       "name": "Post Reply to Google",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -223,7 +223,7 @@
       "retryOnFail": false
     },
     {
-      "id": "f84d7051-8cc6-4f14-98d0-34777f34d0be",
+      "id": "132d3448-9094-4505-9b9d-44899aed8beb",
       "name": "Report Results",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

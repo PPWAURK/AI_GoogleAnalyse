@@ -2,7 +2,7 @@
   "name": "ZHAO Reviews | D. AI Monthly Analyst",
   "nodes": [
     {
-      "id": "64c43d67-f174-4e0a-844c-e0d8339f5f3f",
+      "id": "e18805b1-d7c9-4a26-88c9-77a06fbad31c",
       "name": "Monthly 26th 07:00 Paris",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "fef9042d-36fc-4291-be23-d6c5a6311e81",
+      "id": "82c01e48-ab8f-4ad6-9b75-8ca39add1e92",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -30,55 +30,55 @@
         "assignments": {
           "assignments": [
             {
-              "id": "7b21565a-7bf8-4b0f-a77c-315f632c3427",
+              "id": "75aadc46-5e2a-453d-9ced-123bb45548f0",
               "name": "larkApiBase",
               "value": "https://open.larksuite.com",
               "type": "string"
             },
             {
-              "id": "3f867004-a2e7-4124-9201-2f3a38d82207",
+              "id": "e5540c93-9574-455c-b707-93a7508253f4",
               "name": "storesTableId",
               "value": "stores",
               "type": "string"
             },
             {
-              "id": "ffe8badd-0357-430b-a10b-87bef5145cac",
+              "id": "6ea10388-3e30-4cca-831e-200c2d441811",
               "name": "reviewsTableId",
               "value": "review_records",
               "type": "string"
             },
             {
-              "id": "f9dedbf1-e7df-4319-80c4-734ee738dfc4",
+              "id": "f50b1290-3453-4b7e-914a-df0b07544677",
               "name": "metricsTableId",
               "value": "monthly_metrics",
               "type": "string"
             },
             {
-              "id": "c9809c22-d6ab-4ac3-9bf1-d7e9c78cc178",
+              "id": "e2d455d6-14c6-41e5-8592-57675a92ea68",
               "name": "scorecardTableId",
               "value": "store_scorecard",
               "type": "string"
             },
             {
-              "id": "11328a4e-fa2c-4f7a-8915-1f1d3db3bb98",
+              "id": "2841620c-a27f-4565-b077-6effdd6ffbdb",
               "name": "aiReportsTableId",
               "value": "ai_reports",
               "type": "string"
             },
             {
-              "id": "01b1b502-db79-48a6-aa6f-0fcc2bc9f463",
+              "id": "09b05acf-b696-4572-954e-16fb844d8a5b",
               "name": "aiModel",
               "value": "claude-haiku-5-5",
               "type": "string"
             },
             {
-              "id": "e09d2b2a-5ce6-409f-92a0-026b4f4879c2",
+              "id": "f6d1e8ef-cd2e-41ba-b0ff-00c0e567d108",
               "name": "cutoffDay",
               "value": 25,
               "type": "number"
             },
             {
-              "id": "b80b61fb-71f9-4e86-a206-592f904cfa57",
+              "id": "e4a09880-d9bb-4fe4-95e8-47d1adbb8e2f",
               "name": "targetMonth",
               "value": "",
               "type": "string"
@@ -93,7 +93,7 @@
       ]
     },
     {
-      "id": "9825bcab-6cea-4c55-a7aa-48d2aa02146e",
+      "id": "6f64e210-cfee-410f-a5fe-0bafc6a62abd",
       "name": "Resolve Month",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "id": "e9bc6c1e-5f3d-4bc0-b628-af1878024325",
+      "id": "67f7fb43-6c0c-4337-824d-c4902b3d8360",
       "name": "Lark Token",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -128,7 +128,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "0277c7b4-c05a-4f5d-b8f7-db8a5b625c4d",
+      "id": "a8c9b540-217e-482b-957c-fbbff00c0b01",
       "name": "Read Active Stores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -186,7 +186,7 @@
       "waitBetweenTries": 3000
     },
     {
-      "id": "9aa95311-82aa-442c-95ab-4a3ba0319673",
+      "id": "c0339a30-7c72-43bb-95ed-b5cf8160a7f2",
       "name": "Split Stores",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -200,7 +200,7 @@
       ]
     },
     {
-      "id": "9eb4e715-5227-4256-957f-49f136ba7f9f",
+      "id": "e85247a1-dff8-488f-b87f-49eb979ed4ab",
       "name": "Loop Stores",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -213,7 +213,7 @@
       ]
     },
     {
-      "id": "7c1eb2ac-2ab5-4179-9348-c6844554ec34",
+      "id": "826ac2ab-65eb-4768-9db2-78a35b41317b",
       "name": "Current Store",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -230,7 +230,7 @@
       ]
     },
     {
-      "id": "df76a4ee-3b32-4f1a-b765-5fcfa061b46d",
+      "id": "d02991d2-20b5-442d-b11f-aeb961f5e517",
       "name": "Analyse Store",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -245,7 +245,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "b2236051-de32-4253-8a97-ba2bb3efc018",
+      "id": "2c0f602e-de64-464b-9be7-56170ff234ec",
       "name": "Summarize AI Run",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -259,13 +259,13 @@
       ]
     },
     {
-      "id": "9e49be9a-6eb3-4799-b18b-8d48a029e609",
+      "id": "e31683ba-98a3-4dbc-acbc-947fd21441b9",
       "name": "Notify Lark",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// ---- src/nodes/direct-messages.js ----\n// 用 Lark 应用机器人给指定的人发私信（receive_id_type=email）。无外部依赖。\n\nconst EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\n/** \"A@x.fr, b@x.fr;a@x.fr\" → [\"a@x.fr\",\"b@x.fr\"]：小写、去重、丢弃不像邮箱的片段。 */\nfunction parseEmails(text) {\n  const parts = String(text ?? \"\").toLowerCase().split(/[\\s,;，；]+/).filter((e) => EMAIL_PATTERN.test(e));\n  return [...new Set(parts)];\n}\n\n/** 同一条文本发给每个收件邮箱（通常只有一个人）。 */\nfunction toRecipients(text, emailsText) {\n  return parseEmails(emailsText).map((email) => ({ email, text }));\n}\n\n/** 没有配置收件邮箱时直接报错，而不是悄悄不发。 */\nfunction requireRecipients(messages) {\n  if (messages.length === 0) throw new Error(\"没有收件人：请在 n8n 环境变量里设置 LARK_NOTIFY_EMAIL（接收通知的 Lark 邮箱）\");\n  return messages;\n}\n\n/** messages: [{email, text}]。部分失败只记录；全部失败则抛错，避免权限没开或邮箱写错时无人发现。 */\nasync function sendDirectMessages(messages, { apiBase, token, http }) {\n  const out = { sent: 0, failed: [] };\n  for (const { email, text } of messages) {\n    const res = await http({\n      method: \"POST\",\n      url: `${apiBase}/open-apis/im/v1/messages?receive_id_type=email`,\n      headers: { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" },\n      body: { receive_id: email, msg_type: \"text\", content: JSON.stringify({ text }) },\n      json: true,\n    });\n    if (res.code === 0) out.sent += 1;\n    else out.failed.push({ email, error: `${res.code}: ${res.msg}` });\n  }\n  if (messages.length > 0 && out.sent === 0) throw new Error(`所有私信都发送失败：${out.failed.map((f) => f.error).join(\"；\")}`);\n  return out;\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst token = $('Lark Token').first().json.tenant_access_token;\nconst http = (o) => this.helpers.httpRequest(o);\nconst messages = requireRecipients(toRecipients($input.first().json.text, $env.LARK_NOTIFY_EMAIL));\nreturn [{ json: await sendDirectMessages(messages, { apiBase: cfg.larkApiBase, token, http }) }];\n"
+        "jsCode": "// ---- src/nodes/direct-messages.js ----\n// 用 Lark 应用机器人给指定的人发私信（receive_id_type=email）。无外部依赖。\n\nconst EMAIL_PATTERN = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n\n/** \"A@x.fr, b@x.fr;a@x.fr\" → [\"a@x.fr\",\"b@x.fr\"]：小写、去重、丢弃不像邮箱的片段。 */\nfunction parseEmails(text) {\n  const parts = String(text ?? \"\").toLowerCase().split(/[\\s,;，；]+/).filter((e) => EMAIL_PATTERN.test(e));\n  return [...new Set(parts)];\n}\n\n/** 同一条文本发给每个收件邮箱（通常只有一个人）。 */\nfunction toRecipients(text, emailsText) {\n  return parseEmails(emailsText).map((email) => ({ email, text }));\n}\n\n/** 没有配置收件邮箱时直接报错，而不是悄悄不发。 */\nfunction requireRecipients(messages) {\n  if (messages.length === 0) throw new Error(\"没有收件人：请在 n8n 环境变量里设置 LARK_NOTIFY_EMAIL（接收通知的 Lark 邮箱）\");\n  return messages;\n}\n\n/** messages: [{email, text}]。部分失败只记录；全部失败则抛错，避免权限没开或邮箱写错时无人发现。 */\nasync function sendDirectMessages(messages, { apiBase, token, http }) {\n  const out = { sent: 0, failed: [] };\n  for (const { email, text } of messages) {\n    try {\n      const res = await http({\n        method: \"POST\",\n        url: `${apiBase}/open-apis/im/v1/messages?receive_id_type=email`,\n        headers: { Authorization: `Bearer ${token}`, \"Content-Type\": \"application/json\" },\n        body: { receive_id: email, msg_type: \"text\", content: JSON.stringify({ text }) },\n        json: true,\n        ignoreHttpStatusErrors: true, // Lark 用 HTTP 400 返回错误码（如 230013），要读到响应体\n      });\n      if (res.code === 0) out.sent += 1;\n      else out.failed.push({ email, error: `${res.code}: ${res.msg}` });\n    } catch (err) {\n      out.failed.push({ email, error: err.message });\n    }\n  }\n  if (messages.length > 0 && out.sent === 0) throw new Error(`所有私信都发送失败：${out.failed.map((f) => f.error).join(\"；\")}`);\n  return out;\n}\n\n// ---- n8n 节点入口 ----\nconst cfg = $('Config').first().json;\nconst token = $('Lark Token').first().json.tenant_access_token;\nconst http = (o) => this.helpers.httpRequest(o);\nconst messages = requireRecipients(toRecipients($input.first().json.text, $env.LARK_NOTIFY_EMAIL));\nreturn [{ json: await sendDirectMessages(messages, { apiBase: cfg.larkApiBase, token, http }) }];\n"
       },
       "position": [
         1760,

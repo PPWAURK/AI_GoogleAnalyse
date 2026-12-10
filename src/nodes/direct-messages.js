@@ -23,15 +23,20 @@ export function requireRecipients(messages) {
 export async function sendDirectMessages(messages, { apiBase, token, http }) {
   const out = { sent: 0, failed: [] };
   for (const { email, text } of messages) {
-    const res = await http({
-      method: "POST",
-      url: `${apiBase}/open-apis/im/v1/messages?receive_id_type=email`,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: { receive_id: email, msg_type: "text", content: JSON.stringify({ text }) },
-      json: true,
-    });
-    if (res.code === 0) out.sent += 1;
-    else out.failed.push({ email, error: `${res.code}: ${res.msg}` });
+    try {
+      const res = await http({
+        method: "POST",
+        url: `${apiBase}/open-apis/im/v1/messages?receive_id_type=email`,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: { receive_id: email, msg_type: "text", content: JSON.stringify({ text }) },
+        json: true,
+        ignoreHttpStatusErrors: true, // Lark 用 HTTP 400 返回错误码（如 230013），要读到响应体
+      });
+      if (res.code === 0) out.sent += 1;
+      else out.failed.push({ email, error: `${res.code}: ${res.msg}` });
+    } catch (err) {
+      out.failed.push({ email, error: err.message });
+    }
   }
   if (messages.length > 0 && out.sent === 0) throw new Error(`所有私信都发送失败：${out.failed.map((f) => f.error).join("；")}`);
   return out;
